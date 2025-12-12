@@ -1,0 +1,9 @@
+To make it more a (relaxing) game add:
+
+1.) press key to start a challenge
+2.) the challenge is random (0..20) of each fish kind - validate to make sure we have arround 40 fishes in sum
+3.) press a key to end the challenge - counts and say if you WIN
+
+I should move this game to godot ? for Web5 or maybe Löve2D with Web5 or get it run with emscripten myself ...
+Also the fishes and background are from TGB, which i have lizened but dont know about the lizense for the graphics.
+I should paint my own :P

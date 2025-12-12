@@ -1,0 +1,85 @@
+//-----------------------------------------------------------------------------
+// Cobra Game Game Engine
+// Copyright (C) huehn-Software
+//
+// Author: T.Huehn (XXTH)
+// Desc  : Screen class handles SDL surface
+//-----------------------------------------------------------------------------
+#ifndef _COBRASCREEN_H_
+#define _COBRASCREEN_H_
+
+#include "cobraglobals.h"
+#include "cobraTexture.h"
+
+class CobraScreen
+{
+public:
+	enum VideoMode {
+		VM_SDL,
+		VM_OPENGL,
+		VM_OPENGL2D
+	};
+
+
+private:
+	SDL_Window* mWindow;
+	SDL_GLContext mGL_Context;
+	VideoMode mScreenMode;
+	Uint32  _mWidth;
+	Uint32  _mHeight;
+	Uint32  _mCenterX;
+	Uint32  _mCenterY;
+	Uint32  mColor_depth;
+	bool mFullScreen;
+	bool mVsync;
+	bool mScaleScreen;
+	float mScaleX, mScaleY;
+	const char* mCaption;
+	Uint32  mFsaa;
+
+
+	bool mSDLVideoFailed;
+	Uint32 mScreenFlags;
+
+
+
+public:
+	CobraScreen(VideoMode lVM = VM_OPENGL2D);
+	~CobraScreen();
+
+	SDL_Window * getWindow() { return mWindow; }
+
+	bool getVideoFailed() { return mSDLVideoFailed; }
+	bool prepareMode(Uint32 lWidth, Uint32 lHeight, bool lFullScreen = false, bool lVsync = true, Uint32 lFsaa = 0);
+	bool init();
+	bool updateWindowSize(Uint32 lWidth, Uint32 lHeight);
+	bool setCaption(const char* lCaption);
+	bool setIcon(const char* lFilename);
+	bool setCursor(const char* lFilename,  int hot_x = 0, int hot_y = 0);
+
+	void setWidth(Uint32 value)  { _mWidth =  value; _mCenterX = (Uint32)(_mWidth/2.f); }
+	void setHeight(Uint32 value) { _mHeight = value; _mCenterY = (Uint32)(_mHeight/2.f);}
+	Uint32  getWidth()		 const { return _mWidth; }
+	Uint32  getHeight()	 const { return _mHeight; }
+	Uint32  getCenterX()	 const { return _mCenterX; }
+	Uint32  getCenterY()	 const { return _mCenterY; }
+
+	float   getScaleX() {return mScaleX;}
+	float	getScaleY() {return mScaleY;}
+
+	bool getFullScreen() const { return mFullScreen; }
+	bool getVsync()		 const { return mVsync; }
+	Uint32  getFsaa()		 const { return mFsaa; }
+
+    bool toggleFullScreen();
+
+	void setScaleScreen(bool value) 	{mScaleScreen = value;}
+	bool setScaleScreen() 	const {return mScaleScreen;}
+
+
+	bool draw2DStretch(CobraTexture* img, Uint32 imgId,float x, float y, float z, Uint32 w, Uint32 h, float rot,
+		bool flipX, bool flipY, F32 lAlpha = 0.1f, bool doBlend=false, bool setWhiteColor = true) ;
+		
+};
+
+#endif //_COBRASCREEN_H_

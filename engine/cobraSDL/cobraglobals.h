@@ -1,0 +1,83 @@
+//-----------------------------------------------------------------------------
+// Cobra Game Game Engine
+// Copyright (C) huehn-Software
+//
+// Author: T.Huehn (XXTH)
+// Desc  : Globals
+//-----------------------------------------------------------------------------
+
+#ifndef _COBRAGLOBALS_H_
+#define _COBRAGLOBALS_H_
+
+
+
+
+//FIXME SDL2 unfinished!! #ifndef __FreeBSD__
+// set in Makefile !! #define COBRA_SDL3
+//#endif
+
+#if !defined(COBRA_SDL2) && !defined(COBRA_SDL3)
+#define COBRA_SDL3
+#endif
+
+
+// SDL 2 migration const
+#ifndef COBRA_SDL3
+#include "SDL2/SDL.h"
+#define SDL_EVENT_QUIT  SDL_QUIT
+#define SDL_EVENT_WINDOW_SHOWN  SDL_WINDOWEVENT_SHOWN
+#define SDL_EVENT_WINDOW_HIDDEN SDL_WINDOWEVENT_HIDDEN
+#define SDL_EVENT_WINDOW_FOCUS_GAINED SDL_WINDOWEVENT_FOCUS_GAINED
+#define SDL_EVENT_WINDOW_FOCUS_LOST SDL_WINDOWEVENT_FOCUS_LOST
+#define SDL_EVENT_WINDOW_MOUSE_ENTER SDL_WINDOWEVENT_ENTER
+#define SDL_EVENT_WINDOW_MOUSE_LEAVE SDL_WINDOWEVENT_LEAVE
+#define SDL_EVENT_WINDOW_RESIZED SDL_WINDOWEVENT_RESIZED
+#define SDL_EVENT_MOUSE_MOTION SDL_MOUSEMOTION
+#define SDL_EVENT_KEY_UP SDL_KEYUP
+#define SDL_EVENT_KEY_DOWN SDL_KEYDOWN
+#define SDL_EVENT_MOUSE_BUTTON_DOWN SDL_MOUSEBUTTONDOWN
+#define SDL_EVENT_MOUSE_BUTTON_UP SDL_MOUSEBUTTONUP
+
+#endif //SDL2
+
+
+#undef  SAFE_DELETE
+#define SAFE_DELETE(a) if( (a) != NULL ) delete (a); (a) = NULL;
+
+#undef  SAFE_DELETE_ARRAY
+#define SAFE_DELETE_ARRAY(a) if( (a) != NULL ) delete [] (a); (a) = NULL;
+
+#undef  SAFE_DELETE_OBJECT
+#define SAFE_DELETE_OBJECT(a) if( (a) != NULL ) (a)->deleteObject(); (a) = NULL;
+
+#undef  SAFE_FREE
+#define SAFE_FREE(a)   if( (a) != NULL ) dFree (a); (a) = NULL;
+
+
+
+//-------------------------------------- Basic Types...
+
+typedef signed char        S8;      ///< Compiler independent Signed Char
+typedef unsigned char      U8;      ///< Compiler independent Unsigned Char
+
+typedef signed short       S16;     ///< Compiler independent Signed 16-bit short
+typedef unsigned short     U16;     ///< Compiler independent Unsigned 16-bit short
+
+typedef signed int         S32;     ///< Compiler independent Signed 32-bit integer
+typedef unsigned int       U32;     ///< Compiler independent Unsigned 32-bit integer
+
+typedef float              F32;     ///< Compiler independent 32-bit float
+typedef double             F64;     ///< Compiler independent 64-bit float
+
+
+//------------------------------------------------------------------------------
+//------------------------------------- String Types
+
+typedef char           UTF8;        ///< Compiler independent 8  bit Unicode encoded character
+typedef unsigned short UTF16;       ///< Compiler independent 16 bit Unicode encoded character
+typedef unsigned int   UTF32;       ///< Compiler independent 32 bit Unicode encoded character
+
+
+
+
+#endif //_COBRAGLOBALS_H_

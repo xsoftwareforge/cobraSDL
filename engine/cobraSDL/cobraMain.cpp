@@ -1,0 +1,387 @@
+/**
+ * CobraMain
+ */
+#include "cobraglobals.h"
+#ifdef COBRA_SDL3
+	#include <SDL3/SDL.h>
+//	#include <SDL3/SDL_opengles2.h>
+#else
+	#include <SDL2/SDL.h>
+//	#include <SDL2/SDL_opengl.h>
+#endif
+
+#include <assert.h>
+#include <vector>
+#include <time.h>
+
+#include "cobraMain.h"
+#include "errorlog.h"
+
+
+
+
+//--------------------------------------------------------------------------------------
+CobraMain::CobraMain() {
+	CobraBaseObject();
+	mSettings.ScreenWidth  = 1152; //800;
+	mSettings.ScreenHeight = 648; //600;
+	mSettings.FullScreen   = false;
+	mSettings.Vsync		   = true;
+	mSettings.Fsaa		   = 0;
+	mSettings.minDt		   = 16; // max 32 ?
+
+	mSettings.Caption	   = "Cobra";
+	mSettings.Version	   = "0.241204";
+	mSettings.IconFilename = NULL;
+	mSettings.CursorFilename = NULL;
+	mSettings.cursorHotSpotX = 0;
+	mSettings.cursorHotSpotY = 0;
+
+	mScreen = NULL;
+
+
+
+
+}
+CobraMain::~CobraMain() {
+
+}
+
+//Singleton Magic:
+CobraMain* CobraMain::Instance() {
+	static CobraMain instance;
+	return & instance;
+}
+
+//--------------------------------------------------------------------------------------
+bool CobraMain::Initialize()
+{
+	InitErrorLog("cobraSDL.log",this->mSettings.Caption,this->mSettings.Version);
+
+	mAppStatus.Visible		 = true;
+	mAppStatus.Paused		 = false;
+	mAppStatus.MouseFocus	 = true;
+	mAppStatus.KeyboardFocus = true;
+
+	mLastTick = SDL_GetTicks();
+
+	//seed random number generator
+    srand((unsigned) time(NULL));
+
+	mScreen = new CobraScreen();
+	if(mScreen->getVideoFailed())
+	{
+		Log("Failed to init  Video / Audio \n");
+		return false;
+	}
+	Log("Setup Screen: Resolution:%d x %d, FullScreen: %d"
+		,mSettings.ScreenWidth,mSettings.ScreenHeight, mSettings.FullScreen);
+
+
+	if (!mScreen->init())
+		return false;
+
+	//XXTH 2025-01-27 - TEST me -  moved under init >>>>>>
+	if(!mScreen->prepareMode(mSettings.ScreenWidth,mSettings.ScreenHeight, mSettings.FullScreen, mSettings.Vsync, mSettings.Fsaa))
+	{
+		Log("Failed to prepareMode(%d,%d,%d,%d,%d)\n",mSettings.ScreenWidth,mSettings.ScreenHeight, mSettings.FullScreen, mSettings.Vsync,mSettings.Fsaa);
+		return false;
+	}
+	mScreen->setScaleScreen(mSettings.ScaleScreen);
+	//<<<<<<
+
+
+	if (mSettings.Caption)
+		mScreen->setCaption(mSettings.Caption);
+
+	if (mSettings.IconFilename )
+		mScreen->setIcon(mSettings.IconFilename);
+
+	if (mSettings.CursorFilename)
+		mScreen->setCursor(mSettings.CursorFilename, mSettings.cursorHotSpotX, mSettings.cursorHotSpotY);
+
+	return true;
+}
+//--------------------------------------------------------------------------------------
+void CobraMain::Deinitialize()
+{
+	std::vector<CobraTexture *>::iterator curTex;
+	for (curTex=mTextures.begin(); curTex!=mTextures.end(); ++curTex)
+	 {
+		SAFE_DELETE((*curTex));
+	 }
+	mTextures.clear();
+
+
+	std::vector<CobraBaseObject *>::iterator i;
+	for (i = mQueueObjects.begin(); i != mQueueObjects.end(); ++i)
+	 {
+		SAFE_DELETE((*i));
+	 }
+	mQueueObjects.clear();
+
+	SAFE_DELETE(mScreen);
+
+	CloseErrorLog();
+
+}
+//--------------------------------------------------------------------------------------
+
+/*
+ * add to queue
+ *
+ */
+void CobraMain::queueObject(CobraBaseObject* lObject)
+{
+	mQueueObjects.push_back(lObject);
+}
+
+/**
+ * only unqueue
+ */
+bool CobraMain::unQueueObject(CobraBaseObject* lObject)
+{
+	std::vector<CobraBaseObject *>::iterator i;
+	for (i = mQueueObjects.begin(); i != mQueueObjects.end(); ++i)
+	{
+		if (lObject == (*i)) {
+			mQueueObjects.erase(i);
+			return true;
+		}
+	}
+	return false;
+}
+/**
+ * unqueue from render Queue and add to mDeletedObjects
+ */
+bool CobraMain::queueDelete(CobraBaseObject* lObject)
+{
+	std::vector<CobraBaseObject *>::iterator i;
+	for (i = mQueueObjects.begin(); i != mQueueObjects.end(); ++i)
+	{
+		if (lObject == (*i))
+		{
+			mDeletedObjects.push_back((*i));
+			mQueueObjects.erase(i);
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//--------------------------------------------------------------------------------------
+CobraTexture* CobraMain::loadTexture(const char* filename, int cols, int rows, bool setColorKeyAtZeroPixel)
+{
+   CobraTexture* result = new CobraTexture();
+	if (!result->loadTexture(filename, setColorKeyAtZeroPixel)){
+		Log("Cannot load graphic: %s\n", SDL_GetError() );
+		assert (false); //call assert!
+		return NULL;
+	}
+	result->setParts(cols,rows);
+	mTextures.push_back(result);
+    return result;
+}
+//--------------------------------------------------------------------------------------
+bool CobraMain::toggleFullScreen()
+{
+  mAppStatus.Visible = false;
+  bool result = mScreen->toggleFullScreen();
+  // not needed anymore do not really use "FullScreen" ??
+  // maybe i need it again so i keep this here disabled:
+/*
+  if (result) {
+	  std::vector<CobraTexture *>::iterator curTex;
+	  for (curTex=mTextures.begin(); curTex!=mTextures.end(); ++curTex)
+		{
+			(*curTex)->bindOpenGL(NULL);
+		}
+  }
+*/
+  mAppStatus.Visible = true; 
+  return result;
+}
+//--------------------------------------------------------------------------------------
+void CobraMain::Update(Uint32 dt)
+{
+/*
+	std::vector<CobraBaseObject *>::iterator curObj;
+	for ( curObj = mQueueObjects.begin(); curObj != mQueueObjects.end(); ++curObj)
+	{
+		if ((*curObj))
+			(*curObj)->Update(dt);
+	}
+*/
+	U32 lSize = mQueueObjects.size();
+	for (U32 i = 0; i < lSize; i++)
+	{
+		mQueueObjects[i]->Update(dt);
+	}
+}
+//--------------------------------------------------------------------------------------
+void CobraMain::Draw() {
+	assert(mScreen);
+    /* layers ... init */ 
+	glEnable(GL_DEPTH_TEST);   
+	glDepthFunc(GL_LEQUAL);
+
+	std::vector<CobraBaseObject *>::iterator curObj;
+	for ( curObj = mQueueObjects.begin(); curObj != mQueueObjects.end(); ++curObj)
+	{
+		if ((*curObj) && (*curObj)->getVisible())
+			(*curObj)->Draw();
+	}
+
+	onDraw();
+	/* layers ... end */ 
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glDisable(GL_DEPTH_TEST);
+
+
+}
+//--------------------------------------------------------------------------------------
+void CobraMain::Execute()
+{
+	SDL_Event 	E;
+	//SDL2 const Uint8		*ScanCodes = NULL;
+	U32 lDt; 
+
+	if(!Initialize())
+	{
+		Log("App init failed: %s\n", SDL_GetError() );
+		exit(1);
+	}
+
+
+
+
+
+	mLastTick = SDL_GetTicks();
+	mRunning = true;
+	while(mRunning)
+	{
+
+		if(SDL_PollEvent(&E)) {
+			switch(E.type)	{
+				case SDL_EVENT_QUIT:
+						mRunning = false;
+						break;
+			case SDL_EVENT_WINDOW_SHOWN:
+				mAppStatus.Visible = true;
+				break;
+				//cant test not called on my windowmanager ?! case SDL_WINDOWEVENT_MINIMIZED:
+			case SDL_EVENT_WINDOW_HIDDEN:
+				mAppStatus.Visible = false;
+				break;
+
+			case SDL_EVENT_WINDOW_FOCUS_GAINED:
+				mAppStatus.KeyboardFocus = true;
+				break;
+			case SDL_EVENT_WINDOW_FOCUS_LOST:
+				mAppStatus.KeyboardFocus = false;
+				break;
+
+			case SDL_EVENT_WINDOW_MOUSE_ENTER:
+				mAppStatus.MouseFocus = true;
+				break;
+			case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+				mAppStatus.MouseFocus = false;
+				break;
+			case SDL_EVENT_WINDOW_RESIZED:
+				getScreen()->updateWindowSize(E.window.data1, E.window.data2);
+				onWindowSizeChanged();
+				break;
+
+			case SDL_EVENT_MOUSE_MOTION:
+				float lX, lY;
+#ifdef COBRA_SDL3
+				SDL_GetMouseState(&lX, &lY);
+#else
+				int lxi, lyi;
+				SDL_GetMouseState(&lxi, &lyi);
+				lX = lxi;
+				lY = lyi;
+#endif
+				lX /= mScreen->getScaleX();
+				lY /= mScreen->getScaleY();
+				mAppStatus.MouseX = (int)lX;
+				mAppStatus.MouseY = (int)lY;
+
+				break;
+			case SDL_EVENT_KEY_UP:
+			case SDL_EVENT_KEY_DOWN:
+				onKeyEvent(E.key);
+				break;
+			case SDL_EVENT_MOUSE_BUTTON_DOWN:
+			case SDL_EVENT_MOUSE_BUTTON_UP:
+				onMouseButtonEvent(E.button);
+				//FIXME
+				break;
+			} //switch E.type
+			onEvent(E);
+ 		} else	{ //POLL
+
+
+			if(!mAppStatus.Visible || mAppStatus.Paused)
+			{
+				Log("going sleep cur ticks = %lu", SDL_GetTicks());
+				SDL_WaitEvent(NULL);
+				mLastTick = SDL_GetTicks(); //<< set lastTick else we get out of sync!!
+				Log("awake from sleep cur ticks = %lu", SDL_GetTicks());
+			}
+			else
+			{
+				mTickCount = SDL_GetTicks();
+				lDt = (Uint32)(mTickCount-mLastTick);
+				if (mSettings.minDt > 0 && lDt < mSettings.minDt ) //reduce load
+				{
+					SDL_Delay(mSettings.minDt-lDt);
+					mTickCount = SDL_GetTicks();
+					lDt = (Uint32)(mTickCount-mLastTick);
+				}
+
+				// not needed! sortQueue(); //sort every tick, we dont know when a layer is changed
+				if (lDt > 0)
+					mFPS = 1000 / lDt; //ms is not enough
+				Update(lDt);
+				Draw();
+				SDL_GL_SwapWindow(mScreen->getWindow());
+
+				mLastTick = mTickCount;
+
+				//cleanup deleted objects
+				std::vector<CobraBaseObject *>::iterator i;
+				for (i = mDeletedObjects.begin(); i != mDeletedObjects.end(); ++i)
+				{
+					SAFE_DELETE((*i));
+				}
+				mDeletedObjects.clear();
+
+			}
+		}
+	}
+	Deinitialize();
+}
+//--------------------------------------------------------------------------------------
+void CobraMain::TerminateApplication(void)
+{
+	static SDL_Event Q;					
+
+	Q.type = SDL_EVENT_QUIT;
+/*
+#ifdef COBRA_SDL3
+	Q.type = SDL_EVENT_QUIT;
+#else
+	Q.type = SDL_QUIT;
+#endif
+*/
+
+	//SDL2 if(SDL_PushEvent(&Q) == -1)
+	if(!SDL_PushEvent(&Q))
+	{
+		exit(1);
+	}
+	return;
+}
+//--------------------------------------------------------------------------------------
