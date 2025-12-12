@@ -101,7 +101,12 @@
 	bool CobraScreen::toggleFullScreen()
 	{
 		Uint32 windowFlags = SDL_GetWindowFlags(mWindow);
-		bool isFullscreen = (windowFlags & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_FULLSCREEN_DESKTOP)) != 0;
+		bool isFullscreen =
+#ifdef COBRA_SDL3
+			(windowFlags & SDL_WINDOW_FULLSCREEN) != 0;
+#else
+			(windowFlags & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_FULLSCREEN_DESKTOP)) != 0;
+#endif
 		bool targetFullscreen = !isFullscreen;
 
 #ifdef COBRA_SDL3
@@ -141,7 +146,7 @@
 	{
 
 
- 	Uint32 sdlflags = mScreenFlags;
+	Uint32 sdlflags = mScreenFlags;
 	if (mFullScreen) {
 #ifdef COBRA_SDL3
 		sdlflags |= SDL_WINDOW_FULLSCREEN;
