@@ -247,7 +247,7 @@ void DemoGame::respawnFishes(int setNewCount )
 	}
 	mFishes.clear();
 
-	for (int i = 0; i < mFishCount; i++)
+	for (Uint32 i = 0; i < mFishCount; i++)
 	{
 		spawnFish();
 	}

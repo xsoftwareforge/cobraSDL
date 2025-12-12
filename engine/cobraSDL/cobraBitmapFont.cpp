@@ -46,7 +46,7 @@ void cobraBitmapFont::Draw()
     int x = getX();
     int y = getY();
 
-    for (int i = 0; i < strlen(mCaption); i++)
+    for (size_t i = 0; i < strlen(mCaption); i++)
     {
         glColor4f( mR,mG,mB,mA); //FIXME old OPENGL !!
         getScreen()->draw2DStretch(

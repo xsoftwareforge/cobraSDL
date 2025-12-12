@@ -48,7 +48,11 @@
 	//Con/Destructor
 	CobraScreen::CobraScreen(VideoMode lVM) 
 	{
+#ifdef COBRA_SDL3
+		if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
+#else
 		if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) {
+#endif
 			mSDLVideoFailed = true;
 			return;
 		}
