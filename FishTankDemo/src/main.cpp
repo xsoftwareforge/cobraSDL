@@ -446,12 +446,14 @@ void DemoGame::onKeyEvent(SDL_KeyboardEvent event)
 	const SDL_Keycode key = event.key;
 	const SDL_Keymod modAlt = SDL_KMOD_LALT;
 	const SDL_Keymod modShift = SDL_KMOD_LSHIFT;
+	const SDL_Keycode pauseKey = SDLK_P;
 #else
 	const bool isKeyUp = (event.type == SDL_KEYUP);
 	const SDL_Keymod mods = (SDL_Keymod)event.keysym.mod;
 	const SDL_Keycode key = event.keysym.sym;
 	const SDL_Keymod modAlt = KMOD_LALT;
 	const SDL_Keymod modShift = KMOD_LSHIFT;
+	const SDL_Keycode pauseKey = SDLK_p;
 #endif
 
 	if (isKeyUp){
@@ -463,7 +465,7 @@ void DemoGame::onKeyEvent(SDL_KeyboardEvent event)
 				if (mods & modAlt)
 					toggleFullScreen();
 				break;
-			case SDLK_p:
+			case pauseKey:
 				if (togglePause()) {
 					Log("Now paused....");
 				}

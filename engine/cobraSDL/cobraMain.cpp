@@ -281,6 +281,7 @@ void CobraMain::Execute()
 
 		if(SDL_PollEvent(&E)) {
 			switch(E.type)	{
+#ifdef COBRA_SDL3
 				case SDL_EVENT_QUIT:
 						mRunning = false;
 						break;
@@ -312,19 +313,11 @@ void CobraMain::Execute()
 
 			case SDL_EVENT_MOUSE_MOTION:
 				float lX, lY;
-#ifdef COBRA_SDL3
 				SDL_GetMouseState(&lX, &lY);
-#else
-				int lxi, lyi;
-				SDL_GetMouseState(&lxi, &lyi);
-				lX = lxi;
-				lY = lyi;
-#endif
 				lX /= mScreen->getScaleX();
 				lY /= mScreen->getScaleY();
 				mAppStatus.MouseX = (int)lX;
 				mAppStatus.MouseY = (int)lY;
-
 				break;
 			case SDL_EVENT_KEY_UP:
 			case SDL_EVENT_KEY_DOWN:
@@ -333,8 +326,57 @@ void CobraMain::Execute()
 			case SDL_EVENT_MOUSE_BUTTON_DOWN:
 			case SDL_EVENT_MOUSE_BUTTON_UP:
 				onMouseButtonEvent(E.button);
-				//FIXME
 				break;
+#else // SDL2 event constants
+				case SDL_QUIT:
+						mRunning = false;
+						break;
+				case SDL_WINDOWEVENT:
+					switch (E.window.event) {
+						case SDL_WINDOWEVENT_SHOWN:
+							mAppStatus.Visible = true;
+							break;
+						case SDL_WINDOWEVENT_HIDDEN:
+							mAppStatus.Visible = false;
+							break;
+						case SDL_WINDOWEVENT_FOCUS_GAINED:
+							mAppStatus.KeyboardFocus = true;
+							break;
+						case SDL_WINDOWEVENT_FOCUS_LOST:
+							mAppStatus.KeyboardFocus = false;
+							break;
+						case SDL_WINDOWEVENT_ENTER:
+							mAppStatus.MouseFocus = true;
+							break;
+						case SDL_WINDOWEVENT_LEAVE:
+							mAppStatus.MouseFocus = false;
+							break;
+						case SDL_WINDOWEVENT_RESIZED:
+							getScreen()->updateWindowSize(E.window.data1, E.window.data2);
+							onWindowSizeChanged();
+							break;
+						default: break;
+					}
+					break;
+				case SDL_MOUSEMOTION:
+				{
+					int lxi, lyi;
+					SDL_GetMouseState(&lxi, &lyi);
+					float lX = (float)lxi / mScreen->getScaleX();
+					float lY = (float)lyi / mScreen->getScaleY();
+					mAppStatus.MouseX = (int)lX;
+					mAppStatus.MouseY = (int)lY;
+					break;
+				}
+				case SDL_KEYUP:
+				case SDL_KEYDOWN:
+					onKeyEvent(E.key);
+					break;
+				case SDL_MOUSEBUTTONDOWN:
+				case SDL_MOUSEBUTTONUP:
+					onMouseButtonEvent(E.button);
+					break;
+#endif
 			} //switch E.type
 			onEvent(E);
  		} else	{ //POLL
