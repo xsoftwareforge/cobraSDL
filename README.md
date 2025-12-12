@@ -1,7 +1,6 @@
 # cobraSDL
-    @author T.Huehn (XXTH)
-    @created 2012
-
+@author T.Huehn (XXTH) <br />
+@created 2012 <br />
 
 **SDL3 must be installed or use the shellscripts:  makeSDL3.sh / updateSDL3.sh**
 
