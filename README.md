@@ -15,11 +15,11 @@
     gmake
 
 ### Build with CMake (SDL2 or SDL3)
+    # from the repo root (folder that contains this README and CMakeLists.txt)
     cd cobraSDL
-    mkdir build && cd build
-    # choose SDL version: 2 or 3
-    cmake -DCOBRA_SDL_VERSION=2 ..
-    cmake --build .
+    # configure out-of-source
+    cmake -S . -B build -DCOBRA_SDL_VERSION=2   # choose 2 or 3
+    cmake --build build
 
 Notes:
 - The engine is built as `cobraSDL_engine`; the FishTank demo builds by default.
