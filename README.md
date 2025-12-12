@@ -3,5 +3,5 @@
 @created 2012 <br />
 \
 Under Linux cd to cobraSDL/FishTankDemo \
-cp Makefile.SDL3 Makefile
-make 
+cp Makefile.SDL3 Makefile \
+make  \
