@@ -93,12 +93,18 @@
 
 	CobraScreen::~CobraScreen()
 	{
+		if (mGL_Context) {
 #ifdef COBRA_SDL3
-		SDL_GL_DestroyContext(mGL_Context);
+			SDL_GL_DestroyContext(mGL_Context);
 #else
-		//untested !
-		SDL_GL_DeleteContext(mGL_Context);
+			SDL_GL_DeleteContext(mGL_Context);
 #endif
+			mGL_Context = NULL;
+		}
+		if (mWindow) {
+			SDL_DestroyWindow(mWindow);
+			mWindow = NULL;
+		}
 	}
 	//-------------------------------------------------------------------------------
 

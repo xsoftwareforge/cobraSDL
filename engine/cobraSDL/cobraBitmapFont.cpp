@@ -35,7 +35,8 @@ void cobraBitmapFont::setCaption(const char *szFormat, ...)
 {
 	va_list Arg;
 	va_start(Arg,szFormat);
-	vsprintf(mCaption, szFormat, Arg);
+	vsnprintf(mCaption, sizeof(mCaption), szFormat, Arg);
+	mCaption[sizeof(mCaption) - 1] = '\0';
 	va_end(Arg);
 }
 

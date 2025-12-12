@@ -1,0 +1,95 @@
+cmake_minimum_required(VERSION 3.16)
+project(cobraSDL LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+set(COBRA_SDL_VERSION "2" CACHE STRING "Select SDL major version (2 or 3)")
+set_property(CACHE COBRA_SDL_VERSION PROPERTY STRINGS 2 3)
+option(COBRA_USE_BUNDLED_SDL3 "Use the bundled cobraSDL/SDL source tree when building with SDL3" ON)
+
+set(ENGINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/engine/cobraSDL")
+set(DEMO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/FishTankDemo")
+
+set(ENGINE_SOURCES
+    ${ENGINE_DIR}/cobraMain.cpp
+    ${ENGINE_DIR}/cobraScreen.cpp
+    ${ENGINE_DIR}/cobraTexture.cpp
+    ${ENGINE_DIR}/errorlog.cpp
+    ${ENGINE_DIR}/cobraRenderObject.cpp
+    ${ENGINE_DIR}/cobraBitmapFont.cpp
+    ${ENGINE_DIR}/cobraAudioStream.cpp
+)
+
+set(SDL_TARGET "")
+set(SDL_INCLUDE_DIRS "")
+set(SDL_LIBRARIES "")
+
+if (COBRA_SDL_VERSION STREQUAL "3")
+    set(SDL_BUNDLED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/SDL")
+    if (COBRA_USE_BUNDLED_SDL3 AND EXISTS "${SDL_BUNDLED_DIR}/CMakeLists.txt")
+        # Keep bundled SDL build lean.
+        set(SDL_TEST OFF CACHE BOOL "" FORCE)
+        set(SDL_TESTS OFF CACHE BOOL "" FORCE)
+        add_subdirectory(${SDL_BUNDLED_DIR} EXCLUDE_FROM_ALL)
+        set(SDL_TARGET SDL3::SDL3)
+    else()
+        find_package(SDL3 QUIET CONFIG)
+        if (SDL3_FOUND)
+            set(SDL_TARGET SDL3::SDL3)
+        else()
+            find_package(PkgConfig REQUIRED)
+            pkg_check_modules(SDL3 REQUIRED sdl3)
+            set(SDL_INCLUDE_DIRS ${SDL3_INCLUDE_DIRS})
+            set(SDL_LIBRARIES ${SDL3_LIBRARIES})
+        endif()
+    endif()
+    set(COBRA_SDL_DEFINE COBRA_SDL3)
+else()
+    find_package(SDL2 QUIET CONFIG)
+    if (SDL2_FOUND)
+        set(SDL_TARGET SDL2::SDL2)
+    else()
+        find_package(PkgConfig REQUIRED)
+        pkg_check_modules(SDL2 REQUIRED sdl2)
+        set(SDL_INCLUDE_DIRS ${SDL2_INCLUDE_DIRS})
+        set(SDL_LIBRARIES ${SDL2_LIBRARIES})
+    endif()
+    set(COBRA_SDL_DEFINE COBRA_SDL2)
+endif()
+
+find_package(OpenGL REQUIRED)
+set(OPENGL_TARGETS "")
+if (TARGET OpenGL::GL)
+    list(APPEND OPENGL_TARGETS OpenGL::GL)
+endif()
+if (TARGET OpenGL::GLU)
+    list(APPEND OPENGL_TARGETS OpenGL::GLU)
+endif()
+
+add_library(cobraSDL_engine STATIC ${ENGINE_SOURCES})
+target_include_directories(cobraSDL_engine
+    PUBLIC
+        ${ENGINE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine
+        ${SDL_INCLUDE_DIRS}
+)
+if (SDL_TARGET)
+    target_link_libraries(cobraSDL_engine PUBLIC ${SDL_TARGET})
+else()
+    target_link_libraries(cobraSDL_engine PUBLIC ${SDL_LIBRARIES})
+endif()
+if (OPENGL_TARGETS)
+    target_link_libraries(cobraSDL_engine PUBLIC ${OPENGL_TARGETS})
+endif()
+target_compile_definitions(cobraSDL_engine PUBLIC ${COBRA_SDL_DEFINE})
+
+option(BUILD_FISHTANK_DEMO "Build the FishTank demo game" ON)
+if (BUILD_FISHTANK_DEMO)
+    set(DEMO_SOURCES
+        ${DEMO_DIR}/src/main.cpp
+    )
+    add_executable(FishTankDemo ${DEMO_SOURCES})
+    target_include_directories(FishTankDemo PRIVATE ${DEMO_DIR})
+    target_link_libraries(FishTankDemo PRIVATE cobraSDL_engine)
+endif()

@@ -14,3 +14,13 @@
     cp Makefile.SDL3 Makefile
     gmake
 
+### Build with CMake (SDL2 or SDL3)
+    cd cobraSDL
+    mkdir build && cd build
+    # choose SDL version: 2 or 3
+    cmake -DCOBRA_SDL_VERSION=2 ..
+    cmake --build .
+
+Notes:
+- The engine is built as `cobraSDL_engine`; the FishTank demo builds by default.
+- To use the bundled SDL3 source in `cobraSDL/SDL`, configure with `-DCOBRA_SDL_VERSION=3 -DCOBRA_USE_BUNDLED_SDL3=ON`.
