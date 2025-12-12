@@ -207,3 +207,4 @@ Qt*.dll
 removeIcon.sh
 *.o
 *.ppu
+.kdev4
