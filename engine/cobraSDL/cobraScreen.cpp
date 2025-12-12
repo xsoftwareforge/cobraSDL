@@ -48,8 +48,11 @@
 	//Con/Destructor
 	CobraScreen::CobraScreen(VideoMode lVM) 
 	{
-
+#ifdef COBRA_SDL3
 		if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
+#else //SDL2
+		if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) {
+#endif
 			mSDLVideoFailed = true;
 			return;
 		}
@@ -98,9 +101,20 @@
 #endif
 	}
 	//-------------------------------------------------------------------------------
+
 	bool CobraScreen::toggleFullScreen()
 	{
+		Uint32 windowFlags = SDL_GetWindowFlags(mWindow);
+		bool lValue = !( windowFlags & SDL_WINDOW_FULLSCREEN );
 		bool lResultBool = false;
+#ifdef COBRA_SDL3
+		lResultBool = SDL_SetWindowFullscreen(mWindow, lValue);
+#else //SDL2
+		lResultBool = SDL_SetWindowFullscreen(mWindow, lValue) == 0;
+#endif
+
+
+
 		if (mFullScreen) {
 			lResultBool = SDL_SetWindowFullscreen(mWindow, false);
 		} else {

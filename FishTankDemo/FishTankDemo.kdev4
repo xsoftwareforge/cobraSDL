@@ -1,4 +1,4 @@
 [Project]
-CreatedFrom=Makefile
+CreatedFrom=Makefile.SDL3
 Manager=KDevCustomMakeManager
 Name=FishTankDemo
