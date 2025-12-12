@@ -50,6 +50,12 @@ private:
     Uint32 mWaveDataLen = 0;
     SDL_AudioDeviceID mAudioDevice;
     float mGain; //volume 0.f..1.f
+#ifndef COBRA_SDL3
+    SDL_AudioSpec mSpec;
+    Uint8 *mMixBuffer;
+    Uint32 mMixBufferLen = 0;
+    bool mConvertedBuffer;
+#endif
 
 public:
     cobraAudioStream( const char* lFilename)
@@ -60,25 +66,57 @@ public:
      , mWavData(NULL)
      , mWaveDataLen(0)
      , mGain(1.f)
+#ifndef COBRA_SDL3
+     , mMixBuffer(NULL)
+     , mMixBufferLen(0)
+     , mConvertedBuffer(false)
+#endif
     {
         setVisible(false); //sound does not need draw
 
 #ifdef COBRA_SDL3
         mAudioDevice =  SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, NULL);
-#else
-        mAudioDevice = 0;
-        Log("Did not implement Audio in SDL2 ....FIXME ?! ");
-#endif
         if (mAudioDevice != 0) {
             Log("Open audio device: %d", mAudioDevice);
             mInitDone = loadWAV(lFilename);
         }
         else
             Log("Failed to open audio device!");
+#else
+        mAudioDevice = 0;
+        mInitDone = loadWAV(lFilename);
+#endif
 
     }
     ~cobraAudioStream(){
-        SDL_free(mWavData);
+    #ifdef COBRA_SDL3
+        if (mStream) {
+            SDL_DestroyAudioStream(mStream);
+            mStream = NULL;
+        }
+    #endif
+        if (mAudioDevice != 0) {
+            SDL_CloseAudioDevice(mAudioDevice);
+            mAudioDevice = 0;
+        }
+#ifndef COBRA_SDL3
+        if (mMixBuffer) {
+            SDL_free(mMixBuffer);
+            mMixBuffer = NULL;
+            mMixBufferLen = 0;
+        }
+#endif
+        if (mWavData) {
+        #ifdef COBRA_SDL3
+            SDL_free(mWavData);
+        #else
+            if (mConvertedBuffer)
+                SDL_free(mWavData);
+            else
+                SDL_FreeWAV(mWavData);
+        #endif
+            mWavData = NULL;
+        }
     }
 
 

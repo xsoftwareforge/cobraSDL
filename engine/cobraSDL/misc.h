@@ -91,28 +91,4 @@ inline double RandGaussian(double mean = 0.0, double standard_deviation = 1.0)
 	return( mean + y1 * standard_deviation );
 }
 
-//----------------------------------------------------------------------------
-//  string functions.
-//----------------------------------------------------------------------------
-/**
- * fmtStr << useless !!
- *
- * Example:
- *	static char l1[64];
- * 	fmtStr(l1, "%d fishes, dt: %d / %d", mFishes.size(), mSettings.minDt, dt);
- *  mLabel1->setCaption(l1);
- *
- * lol is the same as sprintf after I'd rewirtten it ... '
- *
- */
-void fmtStr(char *targetStr, const char *szFormat, ...)
-{
-	va_list Arg;
-	va_start(Arg,szFormat);
-	vsprintf(targetStr, szFormat, Arg);
-	va_end(Arg);
-
-}
-
-
 #endif

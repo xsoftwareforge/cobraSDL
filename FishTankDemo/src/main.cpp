@@ -440,17 +440,26 @@ void DemoGame::onChallengeKey()
 //--------------------------------------------------------------------------------------
 void DemoGame::onKeyEvent(SDL_KeyboardEvent event)
 {
-#ifdef COBRA_SDL3 //FIXME !!!
-	if (event.type ==  SDL_EVENT_KEY_UP){
-		switch (event.key) {
+#ifdef COBRA_SDL3
+	const bool isKeyUp = (event.type == SDL_EVENT_KEY_UP);
+	const SDL_Keymod mods = event.mod;
+	const SDL_Keycode key = event.key;
+#else
+	const bool isKeyUp = (event.type == SDL_KEYUP);
+	const SDL_Keymod mods = (SDL_Keymod)event.keysym.mod;
+	const SDL_Keycode key = event.keysym.sym;
+#endif
+
+	if (isKeyUp){
+		switch (key) {
 			case SDLK_ESCAPE:
 				TerminateApplication();
 				break;
 			case SDLK_RETURN:
-				if (event.mod & SDL_KMOD_LALT)
+				if (mods & KMOD_LALT)
 					toggleFullScreen();
 				break;
-			case SDLK_P:
+			case SDLK_p:
 				if (togglePause()) {
 					Log("Now paused....");
 				}
@@ -475,9 +484,9 @@ void DemoGame::onKeyEvent(SDL_KeyboardEvent event)
 		} //switch
 
 		// debug inputs with left shift key
-		if (event.mod & SDL_KMOD_LSHIFT)
+		if (mods & KMOD_LSHIFT)
 		{
-			switch (event.key) {
+			switch (key) {
 				case SDLK_PLUS:
 					spawnFish();
 					break;
@@ -500,15 +509,21 @@ void DemoGame::onKeyEvent(SDL_KeyboardEvent event)
 			} //switch
 		} //left ctrl
 	} //event keyup
-#endif //sdl2
 }
 
 void DemoGame::onMouseButtonEvent(SDL_MouseButtonEvent event)
 {
-#ifdef COBRA_SDL3 //FIXME !!!
-	if (event.down && !getPause())
+#ifdef COBRA_SDL3
+	const bool isDown = event.down;
+	const Uint8 button = event.button;
+#else
+	const bool isDown = (event.type == SDL_MOUSEBUTTONDOWN);
+	const Uint8 button = event.button;
+#endif
+
+	if (isDown && !getPause())
 	{
-		switch (event.button)
+		switch (button)
 		{
 			case SDL_BUTTON_LEFT:
 				sortFishes(); //sort by layer
@@ -533,7 +548,6 @@ void DemoGame::onMouseButtonEvent(SDL_MouseButtonEvent event)
 				break;
 		}
 	}
-#endif
 }
 //--------------------------------------------------------------------------------------
 void DemoGame::onDraw()

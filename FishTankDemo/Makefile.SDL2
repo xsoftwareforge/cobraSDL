@@ -4,7 +4,7 @@ CC=clang++
 CFLAGS = -Wall -DCOBRA_SDL2
 
 SDL_INC= `sdl2-config --cflags`
-SDL_LIB= `sdl2-config --libs` -lSDL2_image
+SDL_LIB= `sdl2-config --libs`
 
 
 include FishTank.mk

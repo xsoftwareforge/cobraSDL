@@ -224,18 +224,16 @@ bool CobraMain::toggleFullScreen()
 //--------------------------------------------------------------------------------------
 void CobraMain::Update(Uint32 dt)
 {
-/*
-	std::vector<CobraBaseObject *>::iterator curObj;
-	for ( curObj = mQueueObjects.begin(); curObj != mQueueObjects.end(); ++curObj)
+	for (U32 i = 0; i < mQueueObjects.size(); )
 	{
-		if ((*curObj))
-			(*curObj)->Update(dt);
-	}
-*/
-	U32 lSize = mQueueObjects.size();
-	for (U32 i = 0; i < lSize; i++)
-	{
-		mQueueObjects[i]->Update(dt);
+		CobraBaseObject* obj = mQueueObjects[i];
+		if (obj)
+			obj->Update(dt);
+
+		// If the current slot still points to the same object, advance.
+		// Otherwise the vector shrank/shifted (object removed), so re-check the new occupant at this index.
+		if (i < mQueueObjects.size() && mQueueObjects[i] == obj)
+			++i;
 	}
 }
 //--------------------------------------------------------------------------------------
