@@ -444,10 +444,14 @@ void DemoGame::onKeyEvent(SDL_KeyboardEvent event)
 	const bool isKeyUp = (event.type == SDL_EVENT_KEY_UP);
 	const SDL_Keymod mods = event.mod;
 	const SDL_Keycode key = event.key;
+	const SDL_Keymod modAlt = SDL_KMOD_LALT;
+	const SDL_Keymod modShift = SDL_KMOD_LSHIFT;
 #else
 	const bool isKeyUp = (event.type == SDL_KEYUP);
 	const SDL_Keymod mods = (SDL_Keymod)event.keysym.mod;
 	const SDL_Keycode key = event.keysym.sym;
+	const SDL_Keymod modAlt = KMOD_LALT;
+	const SDL_Keymod modShift = KMOD_LSHIFT;
 #endif
 
 	if (isKeyUp){
@@ -456,7 +460,7 @@ void DemoGame::onKeyEvent(SDL_KeyboardEvent event)
 				TerminateApplication();
 				break;
 			case SDLK_RETURN:
-				if (mods & KMOD_LALT)
+				if (mods & modAlt)
 					toggleFullScreen();
 				break;
 			case SDLK_p:
@@ -484,7 +488,7 @@ void DemoGame::onKeyEvent(SDL_KeyboardEvent event)
 		} //switch
 
 		// debug inputs with left shift key
-		if (mods & KMOD_LSHIFT)
+		if (mods & modShift)
 		{
 			switch (key) {
 				case SDLK_PLUS:
