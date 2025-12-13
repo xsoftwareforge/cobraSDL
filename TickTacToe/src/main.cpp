@@ -14,6 +14,7 @@ private:
     enum Player : int { None = 0, PlayerX = 1, PlayerO = 2 };
 
     CobraTexture* mFontTex = NULL;
+    CobraTexture* mBackgroundTex = NULL;
     cobraBitmapFont* mCellLabels[9] = {0};
     cobraBitmapFont* mStatusLabel = NULL;
     cobraBitmapFont* mHintLabel = NULL;
@@ -35,10 +36,12 @@ public:
     {
         if (!Parent::Initialize()) return false;
 
-        // Use a monospace font from the FishTank assets.
+        // Use a monospace font from local art.
         mFontTex = loadTexture("../art/fonts/monoSpace_13x28.bmp", 10, 10, false);
         if (!mFontTex)
             return false;
+
+        mBackgroundTex = loadTexture("../art/background.bmp", 1, 1, false);
 
         mBoardSize = mCellSize * 3;
         mBoardLeft = (int)(getScreen()->getCenterX() - (mBoardSize / 2));
@@ -153,6 +156,65 @@ public:
         return None;
     }
 
+    int findLineMove(Player target) const
+    {
+        const int wins[8][3] = {
+            {0,1,2}, {3,4,5}, {6,7,8},
+            {0,3,6}, {1,4,7}, {2,5,8},
+            {0,4,8}, {2,4,6}
+        };
+        for (auto& w : wins) {
+            int a = w[0], b = w[1], c = w[2];
+            Player pa = mBoard[a], pb = mBoard[b], pc = mBoard[c];
+            int emptyIdx = -1;
+            int countTarget = 0;
+            if (pa == None) emptyIdx = a; else if (pa == target) countTarget++;
+            if (pb == None) emptyIdx = b; else if (pb == target) countTarget++;
+            if (pc == None) emptyIdx = c; else if (pc == target) countTarget++;
+            if (countTarget == 2 && emptyIdx != -1)
+                return emptyIdx;
+        }
+        return -1;
+    }
+
+    void performAIMove()
+    {
+        if (mGameOver || mCurrentPlayer != PlayerO)
+            return;
+
+        // 1) Win if possible
+        int move = findLineMove(PlayerO);
+        // 2) Block opponent
+        if (move == -1)
+            move = findLineMove(PlayerX);
+        // 3) Take center
+        if (move == -1 && mBoard[4] == None)
+            move = 4;
+        // 4) Take a corner
+        if (move == -1) {
+            const int corners[4] = {0,2,6,8};
+            for (int c : corners) {
+                if (mBoard[c] == None) { move = c; break; }
+            }
+        }
+        // 5) Take a side
+        if (move == -1) {
+            const int sides[4] = {1,3,5,7};
+            for (int s : sides) {
+                if (mBoard[s] == None) { move = s; break; }
+            }
+        }
+        // 6) Fallback
+        if (move == -1) {
+            for (int i = 0; i < 9; i++) {
+                if (mBoard[i] == None) { move = i; break; }
+            }
+        }
+
+        if (move != -1)
+            placeMove(move);
+    }
+
     void placeMove(int cell)
     {
         if (mGameOver || cell < 0 || cell >= 9)
@@ -181,10 +243,16 @@ public:
         mCurrentPlayer = (mCurrentPlayer == PlayerX) ? PlayerO : PlayerX;
         mStatusLabel->set(mCurrentPlayer == PlayerX ? "Player X turn" : "Player O turn",
                           mBoardLeft, mBoardTop - 60, 26, 32, 0.9f, 0.9f, 1.f, 1.f);
+
+        // AI plays as Player O.
+        if (!mGameOver && mCurrentPlayer == PlayerO)
+            performAIMove();
     }
 
     void handleClick(int mouseX, int mouseY)
     {
+        if (mGameOver || mCurrentPlayer != PlayerX)
+            return;
         if (mouseX < mBoardLeft || mouseX >= mBoardLeft + mBoardSize
             || mouseY < mBoardTop || mouseY >= mBoardTop + mBoardSize)
             return;
@@ -246,6 +314,20 @@ public:
         float lY = (float)my / getScreen()->getScaleY();
 
         handleClick((int)lX, (int)lY);
+    }
+
+    void onDraw() override
+    {
+        if (mBackgroundTex && getScreen()) {
+            getScreen()->draw2DStretch(
+                mBackgroundTex, 0,
+                getScreen()->getCenterX(),
+                getScreen()->getCenterY(),
+                0.95f,
+                getScreen()->getWidth(),
+                getScreen()->getHeight(),
+                0.f, false, false, 0.0f, false, true);
+        }
     }
 };
 
