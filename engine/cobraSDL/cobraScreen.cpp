@@ -78,7 +78,7 @@
 
 
 
-		//FIXME  static int lGL_Context = SDL_GL_CONTEXT_PROFILE_ES;
+		//static int lGL_Context = SDL_GL_CONTEXT_PROFILE_ES;
 		static int lGL_Context = SDL_GL_CONTEXT_PROFILE_CORE;
 		// static int lGL_Context = SDL_GL_CONTEXT_PROFILE_COMPATIBILITY;
 
