@@ -26,7 +26,7 @@
 #include <string.h>
 #endif
 
-#ifdef COBRA_SDL3 //FIXME
+#ifdef COBRA_SDL3
 void cobraAudioStream::Update(Uint32 dt)
 {
     if (mInitDone && mPlaying && mLooping)
@@ -93,8 +93,6 @@ bool cobraAudioStream::play()
     if (!mInitDone)
         return false;
     mPlaying=true;
-    /* SDL_OpenAudioDeviceStream starts the device paused. You have to tell it to start! */
-//    SDL_ResumeAudioStreamDevice(mStream);
     if (!SDL_PutAudioStreamData(mStream, mWavData, (int) mWaveDataLen)) {
         Log("Failed to put '%s' data into stream: %s", mFileName, SDL_GetError());
         return false;
@@ -136,7 +134,7 @@ bool cobraAudioStream::setGain(float value)
 
     return SDL_SetAudioStreamGain(mStream, value);
 }
-#else //SDL2=>
+#else // << SDL3 ----------------------- SDL2 >>
 
 void cobraAudioStream::Update(Uint32 dt)
 {
@@ -332,4 +330,4 @@ bool cobraAudioStream::setGain(float value)
     return true;
 }
 
-#endif //SDL3
+#endif //SDL2

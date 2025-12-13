@@ -68,8 +68,6 @@ private:
 
 	GuiFishLabel* mFishLabel[FishTypeCount];
 
-
-	// FIXME MUSIC cobraAudioStream* mShortSample;
 	cobraAudioStream* mPling;
 	cobraAudioStream* mPlingeling;
 	cobraAudioStream* mBrrooii;
@@ -91,11 +89,6 @@ public:
 	void updateFishCounter();
 
 	void listFishes(); //<<debug stuff
-
-
 };
-
-
-
 #endif
 

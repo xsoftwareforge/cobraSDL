@@ -23,10 +23,8 @@
 #include "cobraglobals.h"
 #ifdef COBRA_SDL3
 	#include <SDL3/SDL.h>
-//	#include <SDL3/SDL_opengles2.h>
 #else
 	#include <SDL2/SDL.h>
-//	#include <SDL2/SDL_opengl.h>
 #endif
 
 #include <assert.h>
@@ -35,9 +33,6 @@
 
 #include "cobraMain.h"
 #include "errorlog.h"
-
-
-
 
 //--------------------------------------------------------------------------------------
 CobraMain::CobraMain() {
@@ -50,19 +45,16 @@ CobraMain::CobraMain() {
 	mSettings.minDt		   = 16; // max 32 ?
 	mSettings.ScaleScreen  = true;
 
-	mSettings.Caption	   = "Cobra";
-	mSettings.Version	   = "0.241204";
-	mSettings.IconFilename = NULL;
+	mSettings.Caption        = "Cobra";
+	mSettings.Version        = "0.251213";
+	mSettings.IconFilename   = NULL;
 	mSettings.CursorFilename = NULL;
 	mSettings.cursorHotSpotX = 0;
 	mSettings.cursorHotSpotY = 0;
 
 	mScreen = NULL;
-
-
-
-
 }
+
 CobraMain::~CobraMain() {
 
 }
@@ -101,14 +93,12 @@ bool CobraMain::Initialize()
 	if (!mScreen->init())
 		return false;
 
-	//XXTH 2025-01-27 - TEST me -  moved under init >>>>>>
 	if(!mScreen->prepareMode(mSettings.ScreenWidth,mSettings.ScreenHeight, mSettings.FullScreen, mSettings.Vsync, mSettings.Fsaa))
 	{
 		Log("Failed to prepareMode(%d,%d,%d,%d,%d)\n",mSettings.ScreenWidth,mSettings.ScreenHeight, mSettings.FullScreen, mSettings.Vsync,mSettings.Fsaa);
 		return false;
 	}
 	mScreen->setScaleScreen(mSettings.ScaleScreen);
-	//<<<<<<
 
 
 	if (mSettings.Caption)
@@ -143,10 +133,8 @@ void CobraMain::Deinitialize()
 	SAFE_DELETE(mScreen);
 
 	CloseErrorLog();
-
 }
 //--------------------------------------------------------------------------------------
-
 /*
  * add to queue
  *
@@ -188,8 +176,6 @@ bool CobraMain::queueDelete(CobraBaseObject* lObject)
 	}
 	return false;
 }
-
-
 //--------------------------------------------------------------------------------------
 CobraTexture* CobraMain::loadTexture(const char* filename, int cols, int rows, bool setColorKeyAtZeroPixel)
 {
@@ -208,17 +194,6 @@ bool CobraMain::toggleFullScreen()
 {
   mAppStatus.Visible = false;
   bool result = mScreen->toggleFullScreen();
-  // not needed anymore do not really use "FullScreen" ??
-  // maybe i need it again so i keep this here disabled:
-/*
-  if (result) {
-	  std::vector<CobraTexture *>::iterator curTex;
-	  for (curTex=mTextures.begin(); curTex!=mTextures.end(); ++curTex)
-		{
-			(*curTex)->bindOpenGL(NULL);
-		}
-  }
-*/
   mAppStatus.Visible = true; 
   return result;
 }
@@ -231,8 +206,6 @@ void CobraMain::Update(Uint32 dt)
 		if (obj)
 			obj->Update(dt);
 
-		// If the current slot still points to the same object, advance.
-		// Otherwise the vector shrank/shifted (object removed), so re-check the new occupant at this index.
 		if (i < mQueueObjects.size() && mQueueObjects[i] == obj)
 			++i;
 	}
@@ -255,14 +228,11 @@ void CobraMain::Draw() {
 	/* layers ... end */ 
     glClear(GL_DEPTH_BUFFER_BIT);
     glDisable(GL_DEPTH_TEST);
-
-
 }
 //--------------------------------------------------------------------------------------
 void CobraMain::Execute()
 {
 	SDL_Event 	E;
-	//SDL2 const Uint8		*ScanCodes = NULL;
 	U32 lDt; 
 
 	if(!Initialize())
@@ -270,9 +240,6 @@ void CobraMain::Execute()
 		Log("App init failed: %s\n", SDL_GetError() );
 		exit(1);
 	}
-
-
-
 
 
 	mLastTick = SDL_GetTicks();
@@ -417,7 +384,6 @@ void CobraMain::Execute()
 					SAFE_DELETE((*i));
 				}
 				mDeletedObjects.clear();
-
 			}
 		}
 	}
@@ -429,15 +395,7 @@ void CobraMain::TerminateApplication(void)
 	static SDL_Event Q;					
 
 	Q.type = SDL_EVENT_QUIT;
-/*
-#ifdef COBRA_SDL3
-	Q.type = SDL_EVENT_QUIT;
-#else
-	Q.type = SDL_QUIT;
-#endif
-*/
 
-	//SDL2 if(SDL_PushEvent(&Q) == -1)
 	if(!SDL_PushEvent(&Q))
 	{
 		exit(1);

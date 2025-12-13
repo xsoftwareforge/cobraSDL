@@ -41,9 +41,6 @@
 #include "cobraTexture.h"
 #include "errorlog.h"
 
-// use SDL loader (defined in cobraScreen.cpp)
-extern PFNGLGENERATEMIPMAPPROC pglGenerateMipmap;
-
 //------------------------------------------------------------------------------
 //constructor
 CobraTexture::CobraTexture(void) {
@@ -207,9 +204,7 @@ void CobraTexture::bindOpenGL(SDL_Surface* lSurface)
     }
 
     glTexImage2D(GL_TEXTURE_2D, 0, lBytes == 4 ? GL_RGBA : GL_RGB, lSurface->w, lSurface->h, 0, lFormat, GL_UNSIGNED_BYTE, lSurface->pixels);
-    if (pglGenerateMipmap)
-        pglGenerateMipmap(GL_TEXTURE_2D);
-
+    glGenerateMipmap(GL_TEXTURE_2D);
 
    if (!getHandle())
    {
@@ -223,5 +218,4 @@ void CobraTexture::setParts(int cols, int rows) {
    if (cols <1 || rows < 1 ) return;
    mCols = cols;
    mRows = rows;
-
 }

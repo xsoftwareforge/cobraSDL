@@ -29,12 +29,6 @@
 #define _COBRAGLOBALS_H_
 
 
-
-
-//FIXME SDL2 unfinished!! #ifndef __FreeBSD__
-// set in Makefile !! #define COBRA_SDL3
-//#endif
-
 #if !defined(COBRA_SDL2) && !defined(COBRA_SDL3)
 #define COBRA_SDL3
 #endif
@@ -95,8 +89,5 @@ typedef double             F64;     ///< Compiler independent 64-bit float
 typedef char           UTF8;        ///< Compiler independent 8  bit Unicode encoded character
 typedef unsigned short UTF16;       ///< Compiler independent 16 bit Unicode encoded character
 typedef unsigned int   UTF32;       ///< Compiler independent 32 bit Unicode encoded character
-
-
-
 
 #endif //_COBRAGLOBALS_H_

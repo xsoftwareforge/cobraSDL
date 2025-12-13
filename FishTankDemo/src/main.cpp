@@ -472,14 +472,6 @@ void DemoGame::onKeyEvent(SDL_KeyboardEvent event)
 
 				else
 					Log("pause off");
-
-				/* FIXME MUSIC
-				if (mShortSample->isPlaying())
-					mShortSample->stop();
-				else
-					mShortSample->resume();
-				Log("ShortSample is playing: %d ", mShortSample->isPlaying());
-				*/
 				break;
 
 			//Launch an finish a challenge

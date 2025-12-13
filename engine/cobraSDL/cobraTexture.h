@@ -43,14 +43,12 @@ class CobraTexture
 private:
 	GLuint  mHandle;
 	const char* mFileName;
-    bool mLoaded;
-
-    bool mUseAnisitropy;
-
-   int mW;
-   int mH;
-   int mRows;
-   int mCols;
+	bool mLoaded;
+	bool mUseAnisitropy;
+	int mW;
+	int mH;
+	int mRows;
+	int mCols;
 
 protected:
 public:
@@ -65,7 +63,5 @@ public:
     int getRows() { return ( mRows ); }
 	int getWidth() const       { if (mLoaded) return(mW); else return -1; }
     int getHeight() const      { if (mLoaded) return(mH); else return -1; }
-
 };
-
 #endif //_COBRATEXTURE_H_

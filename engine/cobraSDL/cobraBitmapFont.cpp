@@ -24,7 +24,6 @@
 #ifdef COBRA_SDL3
 	#include <SDL3/SDL.h>
     #include <SDL3/SDL_opengl.h>
-	#include <SDL3/SDL_opengles2.h>
 #else
 	#include <SDL2/SDL.h>
 	#include <SDL2/SDL_opengl.h>
@@ -39,7 +38,6 @@ void cobraBitmapFont::setCaption(const char *szFormat, ...)
 	mCaption[sizeof(mCaption) - 1] = '\0';
 	va_end(Arg);
 }
-
 
 
 void cobraBitmapFont::Draw()
@@ -59,6 +57,4 @@ void cobraBitmapFont::Draw()
             0, false, false, 0.1f, true, false);
         x += mCharWidth;
     }
-
-
 }
