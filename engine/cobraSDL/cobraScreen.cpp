@@ -182,8 +182,24 @@ static GLuint CompileShader(GLenum type, const char* src, const char* label)
             label ? label : "unknown", (int)type, (unsigned int)err);
         return 0;
     }
+
+    GLenum err = glGetError();
+    if (err != GL_NO_ERROR) {
+        Log("glGetError before shader source (%s): 0x%04x", label ? label : "unknown", (unsigned int)err);
+    }
+
     pglShaderSource(sh, 1, &src, NULL);
+    err = glGetError();
+    if (err != GL_NO_ERROR) {
+        Log("glGetError after glShaderSource (%s): 0x%04x", label ? label : "unknown", (unsigned int)err);
+    }
+
     pglCompileShader(sh);
+    err = glGetError();
+    if (err != GL_NO_ERROR) {
+        Log("glGetError after glCompileShader (%s): 0x%04x", label ? label : "unknown", (unsigned int)err);
+    }
+
     GLint status = 0;
     pglGetShaderiv(sh, GL_COMPILE_STATUS, &status);
     if (!status) {
@@ -198,11 +214,14 @@ static GLuint CompileShader(GLenum type, const char* src, const char* label)
         const GLubyte* glsl = glGetString(GL_SHADING_LANGUAGE_VERSION);
         const char* stage = (type == GL_VERTEX_SHADER) ? "vertex" :
                             (type == GL_FRAGMENT_SHADER ? "fragment" : "shader");
-        GLenum err = glGetError();
+        err = glGetError();
+        GLint srcLen = 0;
+        pglGetShaderiv(sh, GL_SHADER_SOURCE_LENGTH, &srcLen);
         Log("Shader compile error (%s, %s, len=%d): %s",
             label ? label : "unknown", stage, (int)written, log.data());
         Log("Shader source (%s):\n%s", label ? label : stage, src ? src : "<null>");
         Log("GLSL version string: %s", glsl ? (const char*)glsl : "unknown");
+        Log("GL_SHADER_SOURCE_LENGTH=%d, glGetError=0x%04x", (int)srcLen, (unsigned int)err);
         if (err != GL_NO_ERROR) {
             Log("glGetError after compile: 0x%04x", (unsigned int)err);
         }
@@ -616,6 +635,14 @@ bool CobraScreen::setupGLPipeline()
         glslVersionStr ? glslVersionStr : "unknown",
         glslVersion,
         isES ? " [ES]" : "");
+    GLint profile = 0, flags = 0;
+#ifdef GL_CONTEXT_PROFILE_MASK
+    glGetIntegerv(GL_CONTEXT_PROFILE_MASK, &profile);
+#endif
+#ifdef GL_CONTEXT_FLAGS
+    glGetIntegerv(GL_CONTEXT_FLAGS, &flags);
+#endif
+    Log("GL context profile mask=0x%x, flags=0x%x", (unsigned int)profile, (unsigned int)flags);
 
     const char* vsSrcDesktop330 =
         "#version 330 core\n"
