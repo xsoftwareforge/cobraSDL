@@ -1,9 +1,11 @@
 # cobraSDL
 
-## Simple SDL/OpenGL "Game" Engine. Showing the some differences between SDL2 and SDL3. 
+## Simple SDL/OpenGL "Game" Engine using SDL2 or SDL3
 ### Two Demo Games are included: 
 - FishTankDemo. Press space to start and when the number of fishes target is reached press space again to finish.
 - TicTacToeDemo. 
+
+
 
 ### Build with CMake (SDL2 or SDL3)
     cmake -S . -B build -DCOBRA_SDL_VERSION=2   # choose 2 or 3
