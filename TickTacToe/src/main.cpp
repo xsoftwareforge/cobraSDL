@@ -36,7 +36,7 @@ public:
         if (!Parent::Initialize()) return false;
 
         // Use a monospace font from the FishTank assets.
-        mFontTex = loadTexture("../FishTankDemo/fishArt/fonts/monoSpace_13x28.bmp", 10, 10, false);
+        mFontTex = loadTexture("../art/fonts/monoSpace_13x28.bmp", 10, 10, false);
         if (!mFontTex)
             return false;
 

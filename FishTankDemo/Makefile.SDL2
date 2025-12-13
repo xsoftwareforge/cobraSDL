@@ -1,10 +1,10 @@
 
 # CC=g++
 CC=clang++
-CFLAGS = -Wall -DCOBRA_SDL2
+CFLAGS = -Wall -DCOBRA_SDL3
 
-SDL_INC= `sdl2-config --cflags`
-SDL_LIB= `sdl2-config --libs`
 
+SDL_INC= -I../SDL/include -D_REENTRANT
+SDL_LIB= -L../SDL/build -lSDL3
 
 include FishTank.mk
