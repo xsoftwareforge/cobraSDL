@@ -136,6 +136,7 @@ static PFNGLUNIFORM1IPROC              pglUniform1i = NULL;
 static PFNGLUNIFORM1FPROC              pglUniform1f = NULL;
 PFNGLGENERATEMIPMAPPROC               pglGenerateMipmap = NULL;
 static PFNGLACTIVETEXTUREPROC         pglActiveTexture = NULL;
+static PFNGLGETSHADERSOURCEPROC       pglGetShaderSource = NULL;
 
 static bool LoadGLFunctions()
 {
@@ -170,6 +171,7 @@ static bool LoadGLFunctions()
     LOAD_GL_PROC(PFNGLUNIFORM1FPROC, pglUniform1f);
     LOAD_GL_PROC(PFNGLGENERATEMIPMAPPROC, pglGenerateMipmap);
     LOAD_GL_PROC(PFNGLACTIVETEXTUREPROC, pglActiveTexture);
+    LOAD_GL_PROC(PFNGLGETSHADERSOURCEPROC, pglGetShaderSource);
     return true;
 }
 
