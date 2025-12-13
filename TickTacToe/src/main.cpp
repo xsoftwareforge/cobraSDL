@@ -270,12 +270,12 @@ public:
         bool isKeyUp = (event.type == SDL_EVENT_KEY_UP);
         SDL_Keymod mods = event.mod;
         SDL_Keycode key = event.key;
-        const SDL_KeyCode KEY_R = SDLK_R;
+        const SDL_Keycode KEY_R = SDLK_R;
 #else
         bool isKeyUp = (event.type == SDL_KEYUP);
         SDL_Keymod mods = (SDL_Keymod)event.keysym.mod;
         SDL_Keycode key = event.keysym.sym;
-        const SDL_KeyCode KEY_R = SDLK_r;
+        const SDL_Keycode KEY_R = SDLK_r;
 #endif
         (void)mods;
 

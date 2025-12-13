@@ -69,6 +69,12 @@ CobraMain* CobraMain::Instance() {
 bool CobraMain::Initialize()
 {
 	InitErrorLog("cobraSDL.log",this->mSettings.Caption,this->mSettings.Version);
+#ifdef COBRA_SDL3
+	Log("Running on SDL3\n");
+#else
+	Log("Running on SDL2\n");
+#endif
+
 
 	mAppStatus.Visible		 = true;
 	mAppStatus.Paused		 = false;
