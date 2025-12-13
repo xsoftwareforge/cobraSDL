@@ -25,7 +25,7 @@
 #include "cobraglobals.h"
 #ifdef COBRA_SDL3
 	#include <SDL3/SDL.h>
-	#include <SDL3/SDL_opengles2.h>
+	#include <SDL3/SDL_opengl.h>
 #else
 	#include <SDL2/SDL.h>
 	#include <SDL2/SDL_opengl.h>
@@ -37,10 +37,11 @@
     #include <SDL2/SDL_image.h>
   #endif
 #endif
-#include <GL/glu.h>
 #include "cobraglobals.h"
 #include "cobraTexture.h"
 #include "errorlog.h"
+
+extern PFNGLGENERATEMIPMAPPROC pglGenerateMipmap;
 //------------------------------------------------------------------------------
 //constructor
 CobraTexture::CobraTexture(void) {
@@ -203,7 +204,9 @@ void CobraTexture::bindOpenGL(SDL_Surface* lSurface)
         lFormat = GL_BGR;
     }
 
-    gluBuild2DMipmaps(GL_TEXTURE_2D, lBytes,lSurface->w, lSurface->h, lFormat, GL_UNSIGNED_BYTE, lSurface->pixels);
+    glTexImage2D(GL_TEXTURE_2D, 0, lBytes == 4 ? GL_RGBA : GL_RGB, lSurface->w, lSurface->h, 0, lFormat, GL_UNSIGNED_BYTE, lSurface->pixels);
+    if (pglGenerateMipmap)
+        pglGenerateMipmap(GL_TEXTURE_2D);
 
 
    if (!getHandle())

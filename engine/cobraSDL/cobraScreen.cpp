@@ -23,18 +23,103 @@
 #include "cobraglobals.h"
 #ifdef COBRA_SDL3
 	#include <SDL3/SDL.h>
-	#include <SDL3/SDL_opengles2.h>
+	#include <SDL3/SDL_opengl.h>
 #else
 	#include <SDL2/SDL.h>
-	#include <SDL2/SDL_opengl.h>
+#include <SDL2/SDL_opengl.h>
 #endif
 
-#include <GL/glu.h>
+#include <algorithm>
 
 #include "cobraScreen.h"
 #include "cobra2DOpenGL.h"
 #include "errorlog.h"
 
+// Minimal GL loader for functions beyond 1.1
+#define LOAD_GL_PROC(type, name) \
+    name = reinterpret_cast<type>(SDL_GL_GetProcAddress(#name)); \
+    if (!name) { Log("Failed to load GL function %s", #name); return false; }
+
+static PFNGLGENVERTEXARRAYSPROC        glGenVertexArrays = NULL;
+static PFNGLBINDVERTEXARRAYPROC        glBindVertexArray = NULL;
+static PFNGLGENBUFFERSPROC             glGenBuffers = NULL;
+static PFNGLBINDBUFFERPROC             glBindBuffer = NULL;
+static PFNGLBUFFERDATAPROC             glBufferData = NULL;
+static PFNGLBUFFERSUBDATAPROC          glBufferSubData = NULL;
+static PFNGLDELETEBUFFERSPROC          glDeleteBuffers = NULL;
+static PFNGLDELETEVERTEXARRAYSPROC     glDeleteVertexArrays = NULL;
+static PFNGLENABLEVERTEXATTRIBARRAYPROC glEnableVertexAttribArray = NULL;
+static PFNGLVERTEXATTRIBPOINTERPROC    glVertexAttribPointer = NULL;
+static PFNGLCREATESHADERPROC           glCreateShader = NULL;
+static PFNGLSHADERSOURCEPROC           glShaderSource = NULL;
+static PFNGLCOMPILESHADERPROC          glCompileShader = NULL;
+static PFNGLGETSHADERIVPROC            glGetShaderiv = NULL;
+static PFNGLGETSHADERINFOLOGPROC       glGetShaderInfoLog = NULL;
+static PFNGLCREATEPROGRAMPROC          glCreateProgram = NULL;
+static PFNGLATTACHSHADERPROC           glAttachShader = NULL;
+static PFNGLLINKPROGRAMPROC            glLinkProgram = NULL;
+static PFNGLGETPROGRAMIVPROC           glGetProgramiv = NULL;
+static PFNGLGETPROGRAMINFOLOGPROC      glGetProgramInfoLog = NULL;
+static PFNGLDELETEPROGRAMPROC          glDeleteProgram = NULL;
+static PFNGLDELETESHADERPROC           glDeleteShader = NULL;
+static PFNGLUSEPROGRAMPROC             glUseProgram = NULL;
+static PFNGLGETUNIFORMLOCATIONPROC     glGetUniformLocation = NULL;
+static PFNGLUNIFORMMATRIX4FVPROC       glUniformMatrix4fv = NULL;
+static PFNGLUNIFORM4FPROC              glUniform4f = NULL;
+static PFNGLUNIFORM1IPROC              glUniform1i = NULL;
+static PFNGLUNIFORM1FPROC              glUniform1f = NULL;
+PFNGLGENERATEMIPMAPPROC               pglGenerateMipmap = NULL;
+
+static bool LoadGLFunctions()
+{
+    LOAD_GL_PROC(PFNGLGENVERTEXARRAYSPROC, glGenVertexArrays);
+    LOAD_GL_PROC(PFNGLBINDVERTEXARRAYPROC, glBindVertexArray);
+    LOAD_GL_PROC(PFNGLGENBUFFERSPROC, glGenBuffers);
+    LOAD_GL_PROC(PFNGLBINDBUFFERPROC, glBindBuffer);
+    LOAD_GL_PROC(PFNGLBUFFERDATAPROC, glBufferData);
+    LOAD_GL_PROC(PFNGLBUFFERSUBDATAPROC, glBufferSubData);
+    LOAD_GL_PROC(PFNGLDELETEBUFFERSPROC, glDeleteBuffers);
+    LOAD_GL_PROC(PFNGLDELETEVERTEXARRAYSPROC, glDeleteVertexArrays);
+    LOAD_GL_PROC(PFNGLENABLEVERTEXATTRIBARRAYPROC, glEnableVertexAttribArray);
+    LOAD_GL_PROC(PFNGLVERTEXATTRIBPOINTERPROC, glVertexAttribPointer);
+    LOAD_GL_PROC(PFNGLCREATESHADERPROC, glCreateShader);
+    LOAD_GL_PROC(PFNGLSHADERSOURCEPROC, glShaderSource);
+    LOAD_GL_PROC(PFNGLCOMPILESHADERPROC, glCompileShader);
+    LOAD_GL_PROC(PFNGLGETSHADERIVPROC, glGetShaderiv);
+    LOAD_GL_PROC(PFNGLGETSHADERINFOLOGPROC, glGetShaderInfoLog);
+    LOAD_GL_PROC(PFNGLCREATEPROGRAMPROC, glCreateProgram);
+    LOAD_GL_PROC(PFNGLATTACHSHADERPROC, glAttachShader);
+    LOAD_GL_PROC(PFNGLLINKPROGRAMPROC, glLinkProgram);
+    LOAD_GL_PROC(PFNGLGETPROGRAMIVPROC, glGetProgramiv);
+    LOAD_GL_PROC(PFNGLGETPROGRAMINFOLOGPROC, glGetProgramInfoLog);
+    LOAD_GL_PROC(PFNGLDELETEPROGRAMPROC, glDeleteProgram);
+    LOAD_GL_PROC(PFNGLDELETESHADERPROC, glDeleteShader);
+    LOAD_GL_PROC(PFNGLUSEPROGRAMPROC, glUseProgram);
+    LOAD_GL_PROC(PFNGLGETUNIFORMLOCATIONPROC, glGetUniformLocation);
+    LOAD_GL_PROC(PFNGLUNIFORMMATRIX4FVPROC, glUniformMatrix4fv);
+    LOAD_GL_PROC(PFNGLUNIFORM4FPROC, glUniform4f);
+    LOAD_GL_PROC(PFNGLUNIFORM1IPROC, glUniform1i);
+    LOAD_GL_PROC(PFNGLUNIFORM1FPROC, glUniform1f);
+    LOAD_GL_PROC(PFNGLGENERATEMIPMAPPROC, pglGenerateMipmap);
+    return true;
+}
+
+static GLuint CompileShader(GLenum type, const char* src)
+{
+    GLuint sh = glCreateShader(type);
+    glShaderSource(sh, 1, &src, NULL);
+    glCompileShader(sh);
+    GLint status = 0;
+    glGetShaderiv(sh, GL_COMPILE_STATUS, &status);
+    if (!status) {
+        char log[512];
+        glGetShaderInfoLog(sh, sizeof(log), NULL, log);
+        Log("Shader compile error: %s", log);
+        glDeleteShader(sh);
+        return 0;
+    }
+    return sh;
+}
 
 	//-------------------------------------------------------------------------------
     // Howto:
@@ -60,6 +145,14 @@
 		// mScreen		 = NULL;
 		// mVideo		 = NULL;
 		mWindow		 = NULL;
+		mShaderProgram = 0;
+		mQuadVao = 0;
+		mQuadVbo = 0;
+		mUniformProj = -1;
+		mUniformModel = -1;
+		mUniformColor = -1;
+		mProjMatrix = Mat4Identity();
+		mGLReady = false;
 	    mScreenMode  = lVM;
 		setWidth(1152);
 		setHeight(648);
@@ -79,12 +172,10 @@
 
 
 
-		//FIXME  static int lGL_Context = SDL_GL_CONTEXT_PROFILE_ES;
 		static int lGL_Context = SDL_GL_CONTEXT_PROFILE_CORE;
-		// static int lGL_Context = SDL_GL_CONTEXT_PROFILE_COMPATIBILITY;
 
-		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
-		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, lGL_Context);
 		SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 		SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
@@ -104,6 +195,18 @@
 		if (mWindow) {
 			SDL_DestroyWindow(mWindow);
 			mWindow = NULL;
+		}
+		if (mQuadVbo) {
+			glDeleteBuffers(1, &mQuadVbo);
+			mQuadVbo = 0;
+		}
+		if (mQuadVao) {
+			glDeleteVertexArrays(1, &mQuadVao);
+			mQuadVao = 0;
+		}
+		if (mShaderProgram) {
+			glDeleteProgram(mShaderProgram);
+			mShaderProgram = 0;
 		}
 	}
 	//-------------------------------------------------------------------------------
@@ -191,122 +294,53 @@
 		}
 
 
-		//************ DEFAULT VM_OPENGL2D ********
-		if (mScreenMode == VM_OPENGL2D) {
-			// Enable blending
-			glEnable(GL_BLEND);
+			if (!LoadGLFunctions()) {
+				Log("Failed to load GL functions");
+				return false;
+			}
 
-			// "Normal" blending
+			glEnable(GL_BLEND);
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-			// Enable line/point smoothing.
-			glEnable(GL_LINE_SMOOTH);
-			glHint(GL_LINE_SMOOTH_HINT, GL_NICEST);
-			glEnable(GL_POINT_SMOOTH);
-			glHint(GL_POINT_SMOOTH_HINT, GL_NICEST);
-
-
-			// Enable textures
-			glEnable(GL_TEXTURE_2D);	
-
-			// Set the viewport to top-left corner
 			glViewport(0,0, getWidth(), getHeight());
+			mProjMatrix = Mat4Ortho(0.f, (float)getWidth(), (float)getHeight(), 0.f, -1.f, 1.f);
 
-			// Reset the projection matrix
-			glMatrixMode(GL_PROJECTION);
-			glLoadIdentity();
-
-			// Set up orthographic view (no depth)
-			glOrtho(0.0, getWidth(), getHeight(),0.0, -1.0, 1.0);
-
-			// Reset modelview matrix
-			glMatrixMode(GL_MODELVIEW);
-			glLoadIdentity();
-
-		} else if (mScreenMode == VM_OPENGL) {
-
-			glShadeModel(GL_SMOOTH);							// Enable Smooth Shading
-			glClearColor(0.0f,0.0f,0.0f,0.0f);					// Black Background
-			glClearDepth(1.0f);									// Depth Buffer Setup
-			glDisable(GL_DEPTH_TEST);							// Disable Depth Testing
-			glEnable(GL_BLEND);									// Enable Blending
-			glBlendFunc(GL_SRC_ALPHA,GL_ONE);					// Type Of Blending To Perform
-			glHint(GL_PERSPECTIVE_CORRECTION_HINT,GL_NICEST);	// Really Nice Perspective Calculations
-			glHint(GL_POINT_SMOOTH_HINT,GL_NICEST);				// Really Nice Point Smoothing
-			glViewport(0,0,getWidth(), getHeight());						// Reset The Current Viewport
-
-			glMatrixMode(GL_PROJECTION);						// Select The Projection Matrix
-			glLoadIdentity();									// Reset The Projection Matrix
-
-			// Calculate The Aspect Ratio Of The Window
-			gluPerspective(45.0f,(GLfloat)getWidth()/(GLfloat)getHeight(),0.1f,200.0f);
-
-			glMatrixMode(GL_MODELVIEW);							// Select The Modelview Matrix
-			glLoadIdentity();									// Reset The Modelview Matrix
-
-		}
+			if (!setupGLPipeline())
+				return false;
+			glUseProgram(mShaderProgram);
+			glUniformMatrix4fv(mUniformProj, 1, GL_FALSE, mProjMatrix.m);
+			glUseProgram(0);
 
 
-		// mhh dont have SDL_Renderer SDL_SetRenderVSync()
-		 if (!mVsync)
-			SDL_GL_SetSwapInterval(0);
+			// mhh dont have SDL_Renderer SDL_SetRenderVSync()
+			 if (!mVsync)
+				SDL_GL_SetSwapInterval(0);
 
 		return true;
 	}
 	//-------------------------------------------------------------------------------
 	bool CobraScreen::updateWindowSize(Uint32 lWidth, Uint32 lHeight)
 	{
-
-		//************ DEFAULT VM_OPENGL2D ********
-		if (mScreenMode == VM_OPENGL2D) {
-			// Set the viewport to top-left corner
-			if (mScaleScreen) {
-				glViewport(0,0, lWidth, lHeight);
-			} else {
-				glViewport(0,0, getWidth(), getHeight());
-			}
-
-			// Reset the projection matrix
-			glMatrixMode(GL_PROJECTION);
-			glLoadIdentity();
-
-			//scaled screen since 2024-11-16
-			if (mScaleScreen) {
-				glOrtho(0.0, getWidth(), getHeight(),0.0, -1.0, 1.0);
-
-			} else {
-				// Set up orthographic view (no depth)
-				glOrtho(0.0, getWidth(), getHeight(),0.0, -1.0, 1.0);
-			}
-
-			mScaleX = (float)lWidth / (float)getWidth();
-			mScaleY = (float)lHeight / (float)getHeight();
-
-
-			Log("updateWindowSize baseSize:(%d, %d) windowSize:(%d, %d) scale allowed: %d scaleX:%5.3f, scaleY=%5.3f",
-					getWidth(), getHeight(), lWidth, lHeight
-					, mScaleScreen, mScaleX, mScaleY);
-
-			// Reset modelview matrix
-			glMatrixMode(GL_MODELVIEW);
-			glLoadIdentity();
-
-
-
-		} else if (mScreenMode == VM_OPENGL) {
-
-			glViewport(0,0,getWidth(), getHeight());						// Reset The Current Viewport
-
-			glMatrixMode(GL_PROJECTION);						// Select The Projection Matrix
-			glLoadIdentity();									// Reset The Projection Matrix
-
-			// Calculate The Aspect Ratio Of The Window
-			gluPerspective(45.0f,(GLfloat)getWidth()/(GLfloat)getHeight(),0.1f,200.0f);
-
-			glMatrixMode(GL_MODELVIEW);							// Select The Modelview Matrix
-			glLoadIdentity();									// Reset The Modelview Matrix
-
+		// Update viewport and projection for 2D rendering
+		if (mScaleScreen) {
+			glViewport(0, 0, lWidth, lHeight);
+		} else {
+			glViewport(0, 0, getWidth(), getHeight());
 		}
+
+		mScaleX = (float)lWidth / (float)getWidth();
+		mScaleY = (float)lHeight / (float)getHeight();
+
+		mProjMatrix = Mat4Ortho(0.f, (float)getWidth(), (float)getHeight(), 0.f, -1.f, 1.f);
+		if (mGLReady) {
+			glUseProgram(mShaderProgram);
+			glUniformMatrix4fv(mUniformProj, 1, GL_FALSE, mProjMatrix.m);
+			glUseProgram(0);
+		}
+
+		Log("updateWindowSize baseSize:(%d, %d) windowSize:(%d, %d) scale allowed: %d scaleX:%5.3f, scaleY=%5.3f",
+				getWidth(), getHeight(), lWidth, lHeight
+				, mScaleScreen, mScaleX, mScaleY);
 		return true;
 
 	}
@@ -371,8 +405,8 @@
 	}
 
 	//-------------------------------------------------------------------------------
-	bool CobraScreen::setCursor(const char* lFilename,  int hot_x, int hot_y)
-	{
+bool CobraScreen::setCursor(const char* lFilename,  int hot_x, int hot_y)
+{
 		if (!mWindow){
 			Log("Cant set cursor, init Window first!");
 			return false;
@@ -400,133 +434,144 @@
 	}
 //-------------------------------------------------------------------------------
 bool CobraScreen::draw2DStretch(CobraTexture* img, Uint32 imgId,float x, float y, float z, Uint32 w, Uint32 h, float rot
-								, bool flipX, bool flipY, F32 lAlpha, bool doBlend, bool setWhiteColor) 
+                                , bool flipX, bool flipY, F32 lAlpha, bool doBlend, bool setWhiteColor)
 {
+    if (!img || !img->getHandle() || !mGLReady) {
+        return false;
+    }
 
-
-
-	if (!img || !img->getHandle()) {
-		//Log("invalid image or image handle!\n");
-		return false;
-	}
-
-
-
-	if (setWhiteColor)
-		glColor4f( 1.0f, 1.0f, 1.0f, 1.0f );
-
-	if (doBlend)
-	{
-		//add possible transparency only makes sense if alpha != 1.f
-		glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
-		glEnable(GL_BLEND);
-		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-	}
-
-
-	glEnable(GL_TEXTURE_2D);
-	glBindTexture( GL_TEXTURE_2D, img->getHandle() );
-
-	if (lAlpha > 0.0f) {
-		glEnable(GL_ALPHA_TEST);
-		glAlphaFunc(GL_GREATER, lAlpha);
-	}
-
-	glPushMatrix();
-	glTranslatef(x, y, -z);
-
-	if (rot != 0.f) 
-		glRotatef(rot, 0,0,1);
-
-	// flip image
-	if (!flipX && !flipY) {
-	   glScalef(1.0f, 1.0f, 1.0f);
-	} else {
-		if (flipX ) {
-           glScalef(-1.0f, 1.0f, 1.0f);
-		} 
-		if (flipY ) {
-         glScalef(1.0f, -1.0f, 1.0f);
-		}
-	}
-
-    float cx = (float)w / 2;
-	float cy = (float)h / 2;
-
-	//center the image
-	glTranslatef(-cx, -cy, 0);
+    if (doBlend) {
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    }
 
     int aCols = img->getCols();
-	int aRows = img->getRows();
-
+    int aRows = img->getRows();
     int maxCells =  aCols * aRows;
-	imgId =  imgId % maxCells ; //failsave imgid
+    imgId =  imgId % maxCells;
 
-	float texW = 1 / (float) aCols;
-	float texH = 1 / (float) aRows;
+    float texW = 1.0f / (float)aCols;
+    float texH = 1.0f / (float)aRows;
 
     int aColIdx = imgId % aCols;
-	int aRowIdx = imgId / aCols; 
+    int aRowIdx = imgId / aCols;
 
- 	float texLeft   = (float)aColIdx * texW;
+    float texLeft   = (float)aColIdx * texW;
     float texRight  = texLeft + texW;
     float texTop    = (float)aRowIdx * texH;
     float texBottom = texTop  + texH;
 
-/* zu blöd heute
+    if (flipX) std::swap(texLeft, texRight);
+    if (flipY) std::swap(texTop, texBottom);
 
-	//glVertex4f( GLfloat(x), GLfloat(y), 0.0f, 1.0f );
-	float vertices[] =
-	{
-		GLfloat(w), 0.f, 0.0, // top right corner
-		0.f, 0.f, 0.0, // top left corner
-		0.f, GLfloat(h), 0.0, // bottom left corner
-		GLfloat(w), GLfloat(h), 0.0 // bottom right corner
-	};
+    float cx = (float)w / 2.f;
+    float cy = (float)h / 2.f;
 
-	float texCoords[] =
-	{
-		texLeft + w, texTop, 0.0, // top right corner
-		texLeft, texTop, 0.0, // top left corner
-		texLeft, texTop + h, 0.0, // bottom left corner
-		texLeft + w, texTop + h, 0.0 // bottom right corner
-	};
+    float vertices[] = {
+        // x, y, u, v
+        -cx, -cy, texLeft,  texTop,
+         cx, -cy, texRight, texTop,
+         cx,  cy, texRight, texBottom,
+        -cx, -cy, texLeft,  texTop,
+         cx,  cy, texRight, texBottom,
+        -cx,  cy, texLeft,  texBottom
+    };
 
+    Mat4 model = Mat4Identity();
+    model = Mat4Mul(model, Mat4Translate(x, y, -z));
+    if (rot != 0.f)
+        model = Mat4Mul(model, Mat4RotateZ(rot * 0.01745329251994f));
 
-	glEnableClientState( GL_VERTEX_ARRAY );
-	glVertexPointer( 3, GL_FLOAT, 0, vertices ); // point to the vertices to be used
-	//glDrawArrays( GL_LINES, 0, sizeof(vertices) );
-	glDrawArrays( GL_QUADS, 0, 4 ); // draw the vertixes
+    glUseProgram(mShaderProgram);
+    glUniformMatrix4fv(mUniformProj, 1, GL_FALSE, mProjMatrix.m);
+    glUniformMatrix4fv(mUniformModel, 1, GL_FALSE, model.m);
+    if (setWhiteColor)
+        glUniform4f(mUniformColor, 1.f, 1.f, 1.f, 1.f);
+    else
+        glUniform4f(mUniformColor, 1.f, 1.f, 1.f, (lAlpha > 0.f ? lAlpha : 1.f));
 
-	glDisableClientState( GL_VERTEX_ARRAY );
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture( GL_TEXTURE_2D, img->getHandle() );
 
-*/
-	/*
+    glBindVertexArray(mQuadVao);
+    glBindBuffer(GL_ARRAY_BUFFER, mQuadVbo);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+    glBindVertexArray(0);
+    glUseProgram(0);
 
-	glEnableClientState( GL_TEXTURE_COORD_ARRAY );
-	glTexCoordPointer( 2, GL_FLOAT, 2*sizeof(GL_FLOAT), texCoords );
-
-	glEnableClientState( GL_VERTEX_ARRAY ); // tell OpenGL that you're using a vertex array for fixed-function attribute
-	glVertexPointer( 3, GL_FLOAT, 0, vertices ); // point to the vertices to be used
-	glDrawArrays( GL_QUADS, 0, 4 ); // draw the vertixes
-	glDisableClientState( GL_VERTEX_ARRAY ); // tell OpenGL that you're finished using the vertex arrayattribute
-
-	*/
-
-/* Old OPENGL Stuff: */
-	glBegin(GL_QUADS);
-		glTexCoord2f(texLeft,texTop);		glVertex2i(0,0);
-		glTexCoord2f(texLeft, texBottom);	glVertex2i(0,h);
-		glTexCoord2f(texRight, texBottom);	glVertex2i(w,h);
-		glTexCoord2f(texRight, texTop);		glVertex2i(w,0);
-	glEnd();
-
-
-	if (doBlend)
-		glDisable(GL_BLEND);
-
-	glPopMatrix();
-
-	return true;
+    return true;
 }
 
+//-------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------
+bool CobraScreen::setupGLPipeline()
+{
+	const char* vsSrc =
+		"#version 330 core\n"
+		"layout(location = 0) in vec2 aPos;\n"
+		"layout(location = 1) in vec2 aUV;\n"
+		"uniform mat4 uProj;\n"
+		"uniform mat4 uModel;\n"
+		"out vec2 vUV;\n"
+		"void main(){\n"
+		"    vUV = aUV;\n"
+		"    gl_Position = uProj * uModel * vec4(aPos, 0.0, 1.0);\n"
+		"}\n";
+
+	const char* fsSrc =
+		"#version 330 core\n"
+		"in vec2 vUV;\n"
+		"uniform sampler2D uTex;\n"
+		"uniform vec4 uColor;\n"
+		"out vec4 FragColor;\n"
+		"void main(){\n"
+		"    vec4 tex = texture(uTex, vUV);\n"
+		"    FragColor = tex * uColor;\n"
+		"}\n";
+
+	GLuint vs = CompileShader(GL_VERTEX_SHADER, vsSrc);
+	GLuint fs = CompileShader(GL_FRAGMENT_SHADER, fsSrc);
+	if (!vs || !fs)
+		return false;
+
+	mShaderProgram = glCreateProgram();
+	glAttachShader(mShaderProgram, vs);
+	glAttachShader(mShaderProgram, fs);
+	glLinkProgram(mShaderProgram);
+	GLint linked = 0;
+	glGetProgramiv(mShaderProgram, GL_LINK_STATUS, &linked);
+	glDeleteShader(vs);
+	glDeleteShader(fs);
+	if (!linked) {
+		char log[512];
+		glGetProgramInfoLog(mShaderProgram, sizeof(log), NULL, log);
+		Log("Shader link error: %s", log);
+		glDeleteProgram(mShaderProgram);
+		mShaderProgram = 0;
+		return false;
+	}
+
+	mUniformProj = glGetUniformLocation(mShaderProgram, "uProj");
+	mUniformModel = glGetUniformLocation(mShaderProgram, "uModel");
+	mUniformColor = glGetUniformLocation(mShaderProgram, "uColor");
+
+	// Quad geometry (will be updated per draw)
+	glGenVertexArrays(1, &mQuadVao);
+	glGenBuffers(1, &mQuadVbo);
+	glBindVertexArray(mQuadVao);
+	glBindBuffer(GL_ARRAY_BUFFER, mQuadVbo);
+	glBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * 4, NULL, GL_DYNAMIC_DRAW); // 6 vertices, 4 floats each (pos2, uv2)
+	glEnableVertexAttribArray(0);
+	glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4, (void*)0);
+	glEnableVertexAttribArray(1);
+	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4, (void*)(sizeof(float) * 2));
+	glBindVertexArray(0);
+
+	glUseProgram(mShaderProgram);
+	glUniform1i(glGetUniformLocation(mShaderProgram, "uTex"), 0);
+	glUseProgram(0);
+
+	mGLReady = true;
+	return true;
+}
