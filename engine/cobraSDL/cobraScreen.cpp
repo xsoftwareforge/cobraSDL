@@ -176,6 +176,12 @@ static bool LoadGLFunctions()
 static GLuint CompileShader(GLenum type, const char* src, const char* label)
 {
     GLuint sh = pglCreateShader(type);
+    if (!sh) {
+        GLenum err = glGetError();
+        Log("glCreateShader failed for %s (type=%d), glGetError=0x%04x",
+            label ? label : "unknown", (int)type, (unsigned int)err);
+        return 0;
+    }
     pglShaderSource(sh, 1, &src, NULL);
     pglCompileShader(sh);
     GLint status = 0;
@@ -192,10 +198,14 @@ static GLuint CompileShader(GLenum type, const char* src, const char* label)
         const GLubyte* glsl = glGetString(GL_SHADING_LANGUAGE_VERSION);
         const char* stage = (type == GL_VERTEX_SHADER) ? "vertex" :
                             (type == GL_FRAGMENT_SHADER ? "fragment" : "shader");
+        GLenum err = glGetError();
         Log("Shader compile error (%s, %s, len=%d): %s",
             label ? label : "unknown", stage, (int)written, log.data());
         Log("Shader source (%s):\n%s", label ? label : stage, src ? src : "<null>");
         Log("GLSL version string: %s", glsl ? (const char*)glsl : "unknown");
+        if (err != GL_NO_ERROR) {
+            Log("glGetError after compile: 0x%04x", (unsigned int)err);
+        }
         pglDeleteShader(sh);
         return 0;
     }
@@ -215,7 +225,8 @@ static GLuint CompileShader(GLenum type, const char* src, const char* label)
 	CobraScreen::CobraScreen(VideoMode lVM) 
 	{
 #ifdef COBRA_SDL3
-if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) {
+// SDL3 returns SDL_bool (true on success, false on failure)
+if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
 #else
 if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) {
 #endif
