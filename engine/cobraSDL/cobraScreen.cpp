@@ -64,6 +64,7 @@ static PFNGLDELETEPROGRAMPROC          pglDeleteProgram = NULL;
 static PFNGLDELETESHADERPROC           pglDeleteShader = NULL;
 static PFNGLUSEPROGRAMPROC             pglUseProgram = NULL;
 static PFNGLGETUNIFORMLOCATIONPROC     pglGetUniformLocation = NULL;
+static PFNGLBINDATTRIBLOCATIONPROC     pglBindAttribLocation = NULL;
 static PFNGLUNIFORMMATRIX4FVPROC       pglUniformMatrix4fv = NULL;
 static PFNGLUNIFORM4FPROC              pglUniform4f = NULL;
 static PFNGLUNIFORM1IPROC              pglUniform1i = NULL;
@@ -96,6 +97,7 @@ static bool LoadGLFunctions()
     LOAD_GL_PROC(PFNGLDELETESHADERPROC, pglDeleteShader);
     LOAD_GL_PROC(PFNGLUSEPROGRAMPROC, pglUseProgram);
     LOAD_GL_PROC(PFNGLGETUNIFORMLOCATIONPROC, pglGetUniformLocation);
+    LOAD_GL_PROC(PFNGLBINDATTRIBLOCATIONPROC, pglBindAttribLocation);
     LOAD_GL_PROC(PFNGLUNIFORMMATRIX4FVPROC, pglUniformMatrix4fv);
     LOAD_GL_PROC(PFNGLUNIFORM4FPROC, pglUniform4f);
     LOAD_GL_PROC(PFNGLUNIFORM1IPROC, pglUniform1i);
@@ -508,59 +510,101 @@ bool CobraScreen::draw2DStretch(CobraTexture* img, Uint32 imgId,float x, float y
 //-------------------------------------------------------------------------------
 bool CobraScreen::setupGLPipeline()
 {
-	const char* glVersionStr = (const char*)glGetString(GL_VERSION);
-	bool isES = (glVersionStr && strstr(glVersionStr, "OpenGL ES"));
+    const char* glVersionStr = (const char*)glGetString(GL_VERSION);
+    bool isES = (glVersionStr && strstr(glVersionStr, "OpenGL ES"));
+    GLint major = 0, minor = 0;
+    glGetIntegerv(GL_MAJOR_VERSION, &major);
+    glGetIntegerv(GL_MINOR_VERSION, &minor);
+    if (major == 0) {
+        // Fallback parse
+        if (glVersionStr && glVersionStr[0] >= '0' && glVersionStr[0] <= '9') {
+            major = glVersionStr[0] - '0';
+            minor = (glVersionStr[2] >= '0' && glVersionStr[2] <= '9') ? glVersionStr[2] - '0' : 0;
+        }
+    }
 
-	const char* vsSrcDesktop =
-		"#version 330 core\n"
-		"layout(location = 0) in vec2 aPos;\n"
-		"layout(location = 1) in vec2 aUV;\n"
-		"uniform mat4 uProj;\n"
-		"uniform mat4 uModel;\n"
-		"out vec2 vUV;\n"
-		"void main(){\n"
-		"    vUV = aUV;\n"
-		"    gl_Position = uProj * uModel * vec4(aPos, 0.0, 1.0);\n"
-		"}\n";
+    const char* vsSrcDesktop330 =
+        "#version 330 core\n"
+        "layout(location = 0) in vec2 aPos;\n"
+        "layout(location = 1) in vec2 aUV;\n"
+        "uniform mat4 uProj;\n"
+        "uniform mat4 uModel;\n"
+        "out vec2 vUV;\n"
+        "void main(){\n"
+        "    vUV = aUV;\n"
+        "    gl_Position = uProj * uModel * vec4(aPos, 0.0, 1.0);\n"
+        "}\n";
 
-	const char* fsSrcDesktop =
-		"#version 330 core\n"
-		"in vec2 vUV;\n"
-		"uniform sampler2D uTex;\n"
-		"uniform vec4 uColor;\n"
-		"out vec4 FragColor;\n"
-		"void main(){\n"
-		"    vec4 tex = texture(uTex, vUV);\n"
-		"    FragColor = tex * uColor;\n"
-		"}\n";
+    const char* fsSrcDesktop330 =
+        "#version 330 core\n"
+        "in vec2 vUV;\n"
+        "uniform sampler2D uTex;\n"
+        "uniform vec4 uColor;\n"
+        "out vec4 FragColor;\n"
+        "void main(){\n"
+        "    vec4 tex = texture(uTex, vUV);\n"
+        "    FragColor = tex * uColor;\n"
+        "}\n";
 
-	const char* vsSrcES =
-		"#version 300 es\n"
-		"precision mediump float;\n"
-		"layout(location = 0) in vec2 aPos;\n"
-		"layout(location = 1) in vec2 aUV;\n"
-		"uniform mat4 uProj;\n"
-		"uniform mat4 uModel;\n"
-		"out vec2 vUV;\n"
-		"void main(){\n"
-		"    vUV = aUV;\n"
-		"    gl_Position = uProj * uModel * vec4(aPos, 0.0, 1.0);\n"
-		"}\n";
+    const char* vsSrcES300 =
+        "#version 300 es\n"
+        "precision mediump float;\n"
+        "layout(location = 0) in vec2 aPos;\n"
+        "layout(location = 1) in vec2 aUV;\n"
+        "uniform mat4 uProj;\n"
+        "uniform mat4 uModel;\n"
+        "out vec2 vUV;\n"
+        "void main(){\n"
+        "    vUV = aUV;\n"
+        "    gl_Position = uProj * uModel * vec4(aPos, 0.0, 1.0);\n"
+        "}\n";
 
-	const char* fsSrcES =
-		"#version 300 es\n"
-		"precision mediump float;\n"
-		"in vec2 vUV;\n"
-		"uniform sampler2D uTex;\n"
-		"uniform vec4 uColor;\n"
-		"out vec4 FragColor;\n"
-		"void main(){\n"
-		"    vec4 tex = texture(uTex, vUV);\n"
-		"    FragColor = tex * uColor;\n"
-		"}\n";
+    const char* fsSrcES300 =
+        "#version 300 es\n"
+        "precision mediump float;\n"
+        "in vec2 vUV;\n"
+        "uniform sampler2D uTex;\n"
+        "uniform vec4 uColor;\n"
+        "out vec4 FragColor;\n"
+        "void main(){\n"
+        "    vec4 tex = texture(uTex, vUV);\n"
+        "    FragColor = tex * uColor;\n"
+        "}\n";
 
-	const char* vsSrc = isES ? vsSrcES : vsSrcDesktop;
-	const char* fsSrc = isES ? fsSrcES : fsSrcDesktop;
+    const char* vsSrc120 =
+        "#version 120\n"
+        "attribute vec2 aPos;\n"
+        "attribute vec2 aUV;\n"
+        "uniform mat4 uProj;\n"
+        "uniform mat4 uModel;\n"
+        "varying vec2 vUV;\n"
+        "void main(){\n"
+        "    vUV = aUV;\n"
+        "    gl_Position = uProj * uModel * vec4(aPos, 0.0, 1.0);\n"
+        "}\n";
+
+    const char* fsSrc120 =
+        "#version 120\n"
+        "varying vec2 vUV;\n"
+        "uniform sampler2D uTex;\n"
+        "uniform vec4 uColor;\n"
+        "void main(){\n"
+        "    vec4 tex = texture2D(uTex, vUV);\n"
+        "    gl_FragColor = tex * uColor;\n"
+        "}\n";
+
+    const char* vsSrc = nullptr;
+    const char* fsSrc = nullptr;
+    if (isES) {
+        vsSrc = vsSrcES300;
+        fsSrc = fsSrcES300;
+    } else if (major > 3 || (major == 3 && minor >= 3)) {
+        vsSrc = vsSrcDesktop330;
+        fsSrc = fsSrcDesktop330;
+    } else {
+        vsSrc = vsSrc120;
+        fsSrc = fsSrc120;
+    }
 
 	GLuint vs = CompileShader(GL_VERTEX_SHADER, vsSrc);
 	GLuint fs = CompileShader(GL_FRAGMENT_SHADER, fsSrc);
@@ -570,6 +614,11 @@ bool CobraScreen::setupGLPipeline()
     mShaderProgram = pglCreateProgram();
     pglAttachShader(mShaderProgram, vs);
     pglAttachShader(mShaderProgram, fs);
+    // For GLSL 120 we need explicit attrib bindings
+    if (strstr(vsSrc, "#version 120") != NULL) {
+        pglBindAttribLocation(mShaderProgram, 0, "aPos");
+        pglBindAttribLocation(mShaderProgram, 1, "aUV");
+    }
     pglLinkProgram(mShaderProgram);
     GLint linked = 0;
     pglGetProgramiv(mShaderProgram, GL_LINK_STATUS, &linked);
