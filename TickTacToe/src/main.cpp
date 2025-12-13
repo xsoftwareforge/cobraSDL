@@ -283,7 +283,11 @@ public:
             case SDLK_ESCAPE:
                 TerminateApplication();
                 break;
+#ifdef COBRA_SDL3
+            case SDLK_R:
+#else
             case SDLK_r:
+#endif
                 resetBoard();
                 break;
             default:

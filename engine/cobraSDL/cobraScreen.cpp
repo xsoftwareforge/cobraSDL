@@ -115,6 +115,7 @@ static GLuint CompileShader(GLenum type, const char* src)
         char log[512];
         pglGetShaderInfoLog(sh, sizeof(log), NULL, log);
         Log("Shader compile error: %s", log);
+        Log("Shader source:\\n%s", src);
         pglDeleteShader(sh);
         return 0;
     }
@@ -507,33 +508,64 @@ bool CobraScreen::draw2DStretch(CobraTexture* img, Uint32 imgId,float x, float y
 //-------------------------------------------------------------------------------
 bool CobraScreen::setupGLPipeline()
 {
-	const char* vsSrc =
-"#version 330 core\n"
-"layout(location = 0) in vec2 aPos;\n"
-"layout(location = 1) in vec2 aUV;\n"
-"uniform mat4 uProj;\n"
-"uniform mat4 uModel;\n"
-"out vec2 vUV;\n"
-"void main(){\n"
-"    vUV = aUV;\n"
-"    gl_Position = uProj * uModel * vec4(aPos, 0.0, 1.0);\n"
-"}\n";
+	const char* glVersionStr = (const char*)glGetString(GL_VERSION);
+	bool isES = (glVersionStr && strstr(glVersionStr, "OpenGL ES"));
 
-	const char* fsSrc =
-"#version 330 core\n"
-"in vec2 vUV;\n"
-"uniform sampler2D uTex;\n"
-"uniform vec4 uColor;\n"
-"out vec4 FragColor;\n"
-"void main(){\n"
-"    vec4 tex = texture(uTex, vUV);\n"
-"    FragColor = tex * uColor;\n"
-"}\n";
+	const char* vsSrcDesktop =
+		"#version 330 core\n"
+		"layout(location = 0) in vec2 aPos;\n"
+		"layout(location = 1) in vec2 aUV;\n"
+		"uniform mat4 uProj;\n"
+		"uniform mat4 uModel;\n"
+		"out vec2 vUV;\n"
+		"void main(){\n"
+		"    vUV = aUV;\n"
+		"    gl_Position = uProj * uModel * vec4(aPos, 0.0, 1.0);\n"
+		"}\n";
+
+	const char* fsSrcDesktop =
+		"#version 330 core\n"
+		"in vec2 vUV;\n"
+		"uniform sampler2D uTex;\n"
+		"uniform vec4 uColor;\n"
+		"out vec4 FragColor;\n"
+		"void main(){\n"
+		"    vec4 tex = texture(uTex, vUV);\n"
+		"    FragColor = tex * uColor;\n"
+		"}\n";
+
+	const char* vsSrcES =
+		"#version 300 es\n"
+		"precision mediump float;\n"
+		"layout(location = 0) in vec2 aPos;\n"
+		"layout(location = 1) in vec2 aUV;\n"
+		"uniform mat4 uProj;\n"
+		"uniform mat4 uModel;\n"
+		"out vec2 vUV;\n"
+		"void main(){\n"
+		"    vUV = aUV;\n"
+		"    gl_Position = uProj * uModel * vec4(aPos, 0.0, 1.0);\n"
+		"}\n";
+
+	const char* fsSrcES =
+		"#version 300 es\n"
+		"precision mediump float;\n"
+		"in vec2 vUV;\n"
+		"uniform sampler2D uTex;\n"
+		"uniform vec4 uColor;\n"
+		"out vec4 FragColor;\n"
+		"void main(){\n"
+		"    vec4 tex = texture(uTex, vUV);\n"
+		"    FragColor = tex * uColor;\n"
+		"}\n";
+
+	const char* vsSrc = isES ? vsSrcES : vsSrcDesktop;
+	const char* fsSrc = isES ? fsSrcES : fsSrcDesktop;
 
 	GLuint vs = CompileShader(GL_VERTEX_SHADER, vsSrc);
 	GLuint fs = CompileShader(GL_FRAGMENT_SHADER, fsSrc);
 	if (!vs || !fs)
-return false;
+		return false;
 
     mShaderProgram = pglCreateProgram();
     pglAttachShader(mShaderProgram, vs);
