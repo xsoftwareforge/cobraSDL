@@ -515,12 +515,9 @@ bool CobraScreen::setupGLPipeline()
     GLint major = 0, minor = 0;
     glGetIntegerv(GL_MAJOR_VERSION, &major);
     glGetIntegerv(GL_MINOR_VERSION, &minor);
-    if (major == 0) {
-        // Fallback parse
-        if (glVersionStr && glVersionStr[0] >= '0' && glVersionStr[0] <= '9') {
-            major = glVersionStr[0] - '0';
-            minor = (glVersionStr[2] >= '0' && glVersionStr[2] <= '9') ? glVersionStr[2] - '0' : 0;
-        }
+    if (major == 0 && glVersionStr && glVersionStr[0] >= '0' && glVersionStr[0] <= '9') {
+        major = glVersionStr[0] - '0';
+        minor = (glVersionStr[2] >= '0' && glVersionStr[2] <= '9') ? glVersionStr[2] - '0' : 0;
     }
 
     const char* vsSrcDesktop330 =
@@ -593,66 +590,70 @@ bool CobraScreen::setupGLPipeline()
         "    gl_FragColor = tex * uColor;\n"
         "}\n";
 
-    const char* vsSrc = nullptr;
-    const char* fsSrc = nullptr;
-    if (isES) {
-        vsSrc = vsSrcES300;
-        fsSrc = fsSrcES300;
-    } else if (major > 3 || (major == 3 && minor >= 3)) {
-        vsSrc = vsSrcDesktop330;
-        fsSrc = fsSrcDesktop330;
-    } else {
-        vsSrc = vsSrc120;
-        fsSrc = fsSrc120;
+    struct ShaderPair { const char* vs; const char* fs; bool bindAttribs; };
+    ShaderPair candidates[3] = {
+        { vsSrcDesktop330, fsSrcDesktop330, false },
+        { vsSrc120, fsSrc120, true },
+        { vsSrcES300, fsSrcES300, false }
+    };
+
+    int order[3] = {0,1,2};
+    if (isES) { order[0] = 2; order[1] = 1; order[2] = 0; }
+
+    for (int i = 0; i < 3; i++) {
+        ShaderPair sp = candidates[order[i]];
+        GLuint vs = CompileShader(GL_VERTEX_SHADER, sp.vs);
+        GLuint fs = CompileShader(GL_FRAGMENT_SHADER, sp.fs);
+        if (!vs || !fs) {
+            if (vs) pglDeleteShader(vs);
+            if (fs) pglDeleteShader(fs);
+            continue;
+        }
+
+        mShaderProgram = pglCreateProgram();
+        pglAttachShader(mShaderProgram, vs);
+        pglAttachShader(mShaderProgram, fs);
+        if (sp.bindAttribs) {
+            pglBindAttribLocation(mShaderProgram, 0, "aPos");
+            pglBindAttribLocation(mShaderProgram, 1, "aUV");
+        }
+        pglLinkProgram(mShaderProgram);
+        GLint linked = 0;
+        pglGetProgramiv(mShaderProgram, GL_LINK_STATUS, &linked);
+        pglDeleteShader(vs);
+        pglDeleteShader(fs);
+        if (!linked) {
+            char log[512];
+            pglGetProgramInfoLog(mShaderProgram, sizeof(log), NULL, log);
+            Log("Shader link error: %s", log);
+            pglDeleteProgram(mShaderProgram);
+            mShaderProgram = 0;
+            continue;
+        }
+
+        mUniformProj = pglGetUniformLocation(mShaderProgram, "uProj");
+        mUniformModel = pglGetUniformLocation(mShaderProgram, "uModel");
+        mUniformColor = pglGetUniformLocation(mShaderProgram, "uColor");
+
+        pglGenVertexArrays(1, &mQuadVao);
+        pglGenBuffers(1, &mQuadVbo);
+        pglBindVertexArray(mQuadVao);
+        pglBindBuffer(GL_ARRAY_BUFFER, mQuadVbo);
+        pglBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * 4, NULL, GL_DYNAMIC_DRAW);
+        pglEnableVertexAttribArray(0);
+        pglVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4, (void*)0);
+        pglEnableVertexAttribArray(1);
+        pglVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4, (void*)(sizeof(float) * 2));
+        pglBindVertexArray(0);
+
+        pglUseProgram(mShaderProgram);
+        pglUniform1i(pglGetUniformLocation(mShaderProgram, "uTex"), 0);
+        pglUseProgram(0);
+
+        mGLReady = true;
+        return true;
     }
 
-	GLuint vs = CompileShader(GL_VERTEX_SHADER, vsSrc);
-	GLuint fs = CompileShader(GL_FRAGMENT_SHADER, fsSrc);
-	if (!vs || !fs)
-		return false;
-
-    mShaderProgram = pglCreateProgram();
-    pglAttachShader(mShaderProgram, vs);
-    pglAttachShader(mShaderProgram, fs);
-    // For GLSL 120 we need explicit attrib bindings
-    if (strstr(vsSrc, "#version 120") != NULL) {
-        pglBindAttribLocation(mShaderProgram, 0, "aPos");
-        pglBindAttribLocation(mShaderProgram, 1, "aUV");
-    }
-    pglLinkProgram(mShaderProgram);
-    GLint linked = 0;
-    pglGetProgramiv(mShaderProgram, GL_LINK_STATUS, &linked);
-    pglDeleteShader(vs);
-    pglDeleteShader(fs);
-    if (!linked) {
-        char log[512];
-        pglGetProgramInfoLog(mShaderProgram, sizeof(log), NULL, log);
-        Log("Shader link error: %s", log);
-        pglDeleteProgram(mShaderProgram);
-        mShaderProgram = 0;
-        return false;
-    }
-
-    mUniformProj = pglGetUniformLocation(mShaderProgram, "uProj");
-    mUniformModel = pglGetUniformLocation(mShaderProgram, "uModel");
-    mUniformColor = pglGetUniformLocation(mShaderProgram, "uColor");
-
-    // Quad geometry (will be updated per draw)
-    pglGenVertexArrays(1, &mQuadVao);
-    pglGenBuffers(1, &mQuadVbo);
-    pglBindVertexArray(mQuadVao);
-    pglBindBuffer(GL_ARRAY_BUFFER, mQuadVbo);
-    pglBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * 4, NULL, GL_DYNAMIC_DRAW); // 6 vertices, 4 floats each (pos2, uv2)
-    pglEnableVertexAttribArray(0);
-    pglVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4, (void*)0);
-    pglEnableVertexAttribArray(1);
-    pglVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4, (void*)(sizeof(float) * 2));
-    pglBindVertexArray(0);
-
-    pglUseProgram(mShaderProgram);
-    pglUniform1i(pglGetUniformLocation(mShaderProgram, "uTex"), 0);
-    pglUseProgram(0);
-
-    mGLReady = true;
-    return true;
+    Log("Failed to build any shader (GL version: %s)", glVersionStr ? glVersionStr : "unknown");
+    return false;
 }
