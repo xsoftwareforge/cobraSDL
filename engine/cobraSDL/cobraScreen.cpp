@@ -828,14 +828,21 @@ bool CobraScreen::setupGLPipeline()
         { "100 es",   vsSrcES100, fsSrcES100, 100, true,  true },
     };
 
-    ShaderVariant* variants = isES ? esVariants : desktopVariants;
-    size_t variantCount = isES ? (sizeof(esVariants)/sizeof(esVariants[0]))
-                               : (sizeof(desktopVariants)/sizeof(desktopVariants[0]));
+    // Force GLES variants when compiled against SDL3 on macOS, because the GL3 profile on macOS is strict and may reject core shaders.
+#ifdef __APPLE__
+    bool preferES = true;
+#else
+    bool preferES = isES;
+#endif
+
+    ShaderVariant* variants = preferES ? esVariants : desktopVariants;
+    size_t variantCount = preferES ? (sizeof(esVariants)/sizeof(esVariants[0]))
+                                   : (sizeof(desktopVariants)/sizeof(desktopVariants[0]));
 
     for (size_t i = 0; i < variantCount; i++) {
         ShaderVariant sv = variants[i];
 
-        if (glslVersion > 0 && glslVersion < sv.minGLSL) {
+        if (!preferES && glslVersion > 0 && glslVersion < sv.minGLSL) {
             Log("Skipping shader variant %s (requires GLSL %d, have %d)",
                 sv.name, sv.minGLSL, glslVersion);
             continue;
