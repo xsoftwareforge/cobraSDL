@@ -283,7 +283,7 @@
 			mScaleY = (float)lHeight / (float)getHeight();
 
 
-			Log("updateWindowSize baseSize:(%d, %d) windowSize:(%d, %d) scale allowed: %d scaleX:%5.3f, scaleY=%5.3f",
+			Log("updateWindowSize baseSize:(%d, %d) windowSize:(%d, %d) scale allowed: %d scaleX:%5.3f, scaleY=%5.3f\n",
 					getWidth(), getHeight(), lWidth, lHeight
 					, mScaleScreen, mScaleX, mScaleY);
 
