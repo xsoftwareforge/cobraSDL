@@ -176,8 +176,101 @@ static bool LoadGLFunctions()
     LOAD_GL_PROC(PFNGLISSHADERPROC, pglIsShader);
     return true;
 }
+// XXTH_TEST >>>>>>>>>>><
+//from GOOGLE AI!
+#define GL_CHECK(stmt) do { \
+stmt; \
+GLenum err = glGetError(); \
+if (err != GL_NO_ERROR) { \
+    fprintf(stderr, "OpenGL error %04x, at %s:%i - for %s\n", err, __FILE__, __LINE__, #stmt); \
+    /* You might want to break or exit here in a real application */ \
+} \
+} while (0)
+// Function to compile a shader and check for errors
+GLuint CompileShader(GLenum type, const char* source, const char* label) {
+    // 1. Create the shader object
+    GLuint shader = glCreateShader(type);
+    GL_CHECK( glGetError() ); // Check error for glCreateShader()
 
-static GLuint CompileShader(GLenum type, const char* src, const char* label)
+    // 2. Attach the source code (expects an array of const GLchar*)
+    // The 'source' variable is a const char*, so we pass its address
+    GL_CHECK( glShaderSource(shader, 1, &source, NULL) ); // The 'count' is 1
+
+    // 3. Compile the shader
+    GL_CHECK( glCompileShader(shader) );
+
+    // 4. Check for compilation success/errors
+    GLint isCompiled = 0;
+    GL_CHECK( glGetShaderiv(shader, GL_COMPILE_STATUS, &isCompiled) );
+
+    if (isCompiled == GL_FALSE) {
+        GLint maxLength = 0;
+        GL_CHECK( glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &maxLength) );
+
+        // The maxLength includes the NULL character
+        std::vector<GLchar> errorLog(maxLength);
+        GL_CHECK( glGetShaderInfoLog(shader, maxLength, &maxLength, &errorLog[0]) );
+
+        fprintf(stderr, "Shader Compilation Error: %s\n", errorLog.data());
+
+        // Don't leak the shader object
+        GL_CHECK( glDeleteShader(shader) );
+        return 0; // Return invalid ID
+    }
+
+    if (shader) {
+        Log("SHADER IS OK! %s", source);
+        Log("--------------------------");
+    }
+
+
+    return shader;
+}
+
+GLuint linkProgram(GLuint vertexShader, GLuint fragmentShader) {
+    // 1. Create a program object
+    GLuint program = glCreateProgram();
+    GL_CHECK( glGetError() ); // Check error for glCreateProgram()
+
+    // 2. Attach the compiled shaders
+    GL_CHECK( glAttachShader(program, vertexShader) );
+    GL_CHECK( glAttachShader(program, fragmentShader) );
+
+    // 3. Link the program
+    GL_CHECK( glLinkProgram(program) );
+
+    // 4. Check for linking success/errors
+    GLint isLinked = 0;
+    GL_CHECK( glGetProgramiv(program, GL_LINK_STATUS, &isLinked) );
+
+    if (isLinked == GL_FALSE) {
+        GLint maxLength = 0;
+        GL_CHECK( glGetProgramiv(program, GL_INFO_LOG_LENGTH, &maxLength) );
+
+        std::vector<GLchar> infoLog(maxLength);
+        // GL_CHECK( glGetProgramInfoLog(program, maxLength, &maxLength, &infoLog) );
+        GL_CHECK( glGetProgramInfoLog(program, maxLength, &maxLength, infoLog.data()) );
+
+        fprintf(stderr, "Shader Program Linking Error: %s\n", infoLog.data());
+
+        // Don't leak resources
+        GL_CHECK( glDeleteProgram(program) );
+        return 0;
+    }
+
+    // 5. Optional: Detach shaders. The program object now holds the code.
+    GL_CHECK( glDetachShader(program, vertexShader) );
+    GL_CHECK( glDetachShader(program, fragmentShader) );
+
+    // Optional: Delete the shader objects immediately.
+    // They are internally referenced by the program until it is deleted.
+    GL_CHECK( glDeleteShader(vertexShader) );
+    GL_CHECK( glDeleteShader(fragmentShader) );
+
+    return program;
+}
+// XXTH_TEST <<<<<<<<<<<<<<<<<<<
+static GLuint CompileShader_ORIG(GLenum type, const char* src, const char* label)
 {
     GLuint sh = 0;
     Log("pglCreateShader ptr=%p, pglShaderSource ptr=%p, pglGetShaderiv ptr=%p, pglIsShader ptr=%p for %s\n",
@@ -902,27 +995,39 @@ bool CobraScreen::setupGLPipeline()
             continue;
         }
 
-        mShaderProgram = pglCreateProgram();
-        pglAttachShader(mShaderProgram, vs);
-        pglAttachShader(mShaderProgram, fs);
-        if (sv.bindAttribs) {
-            pglBindAttribLocation(mShaderProgram, 0, "aPos");
-            pglBindAttribLocation(mShaderProgram, 1, "aUV");
-        }
-        pglLinkProgram(mShaderProgram);
-        GLint linked = 0;
-        pglGetProgramiv(mShaderProgram, GL_LINK_STATUS, &linked);
-        pglDeleteShader(vs);
-        pglDeleteShader(fs);
-        if (!linked) {
-            char log[512];
-            pglGetProgramInfoLog(mShaderProgram, sizeof(log), NULL, log);
-            Log("Shader link error: %s", log);
-            pglDeleteProgram(mShaderProgram);
-            mShaderProgram = 0;
-            continue;
+
+
+//XXTH TEST!!!
+
+         GLuint mShaderProgram = linkProgram(vs, fs);
+         if (mShaderProgram == 0) {
+             Log( "Failed to link shader program. Exiting.\n");
+             return false;
+         } else {
+             Log ("-------------- LINK OK!!! ------------------");
         }
 
+        // mShaderProgram = pglCreateProgram();
+        // pglAttachShader(mShaderProgram, vs);
+        // pglAttachShader(mShaderProgram, fs);
+        // if (sv.bindAttribs) {
+        //     pglBindAttribLocation(mShaderProgram, 0, "aPos");
+        //     pglBindAttribLocation(mShaderProgram, 1, "aUV");
+        // }
+        // pglLinkProgram(mShaderProgram);
+        // GLint linked = 0;
+        // pglGetProgramiv(mShaderProgram, GL_LINK_STATUS, &linked);
+        // pglDeleteShader(vs);
+        // pglDeleteShader(fs);
+        // if (!linked) {
+        //     char log[512];
+        //     pglGetProgramInfoLog(mShaderProgram, sizeof(log), NULL, log);
+        //     Log("Shader link error: %s", log);
+        //     pglDeleteProgram(mShaderProgram);
+        //     mShaderProgram = 0;
+        //     continue;
+        // }
+//<<<< XXTH TEST
         mUniformProj = pglGetUniformLocation(mShaderProgram, "uProj");
         mUniformModel = pglGetUniformLocation(mShaderProgram, "uModel");
         mUniformColor = pglGetUniformLocation(mShaderProgram, "uColor");
