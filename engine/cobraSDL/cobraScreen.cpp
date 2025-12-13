@@ -26,11 +26,15 @@
 	#include <SDL3/SDL_opengl.h>
 #else
 	#include <SDL2/SDL.h>
-#include <SDL2/SDL_opengl.h>
+	#include <SDL2/SDL_opengl.h>
 #endif
 
+#include <cctype>
 #include <algorithm>
 #include <math.h>
+#include <vector>
+#include <cstdio>
+#include <cstring>
 
 #include "cobraScreen.h"
 #include "cobra2DOpenGL.h"
@@ -77,6 +81,27 @@ static Mat4Simple Mat4RotateZ(float rad){
     float c = cosf(rad), s = sinf(rad);
     r.m[0]=c; r.m[4]=-s; r.m[1]=s; r.m[5]=c;
     return r;
+}
+
+static int ParseGLSLVersion(const char* versionStr) {
+    // Converts "4.60" -> 460, "OpenGL ES GLSL ES 3.00" -> 300, etc.
+    if (!versionStr)
+        return 0;
+    const char* p = versionStr;
+    while (*p && !std::isdigit(static_cast<unsigned char>(*p))) {
+        ++p;
+    }
+    int major = 0, minor = 0;
+    if (std::sscanf(p, "%d.%d", &major, &minor) == 2) {
+        return major * 100 + minor;
+    }
+    if (std::sscanf(p, "%d", &major) == 1) {
+        // Handles strings like "300 es"
+        if (major >= 100 && major < 1000)
+            return major;
+        return major * 100;
+    }
+    return 0;
 }
 
 static PFNGLGENVERTEXARRAYSPROC        pglGenVertexArrays = NULL;
@@ -147,7 +172,7 @@ static bool LoadGLFunctions()
     return true;
 }
 
-static GLuint CompileShader(GLenum type, const char* src)
+static GLuint CompileShader(GLenum type, const char* src, const char* label)
 {
     GLuint sh = pglCreateShader(type);
     pglShaderSource(sh, 1, &src, NULL);
@@ -155,10 +180,21 @@ static GLuint CompileShader(GLenum type, const char* src)
     GLint status = 0;
     pglGetShaderiv(sh, GL_COMPILE_STATUS, &status);
     if (!status) {
-        char log[512];
-        pglGetShaderInfoLog(sh, sizeof(log), NULL, log);
-        Log("Shader compile error: %s", log);
-        Log("Shader source:\\n%s", src);
+        GLint infoLen = 0;
+        pglGetShaderiv(sh, GL_INFO_LOG_LENGTH, &infoLen);
+        if (infoLen < 1) infoLen = 512;
+        std::vector<char> log(infoLen + 1, 0);
+        GLsizei written = 0;
+        pglGetShaderInfoLog(sh, (GLsizei)log.size(), &written, log.data());
+        log.back() = '\0';
+
+        const GLubyte* glsl = glGetString(GL_SHADING_LANGUAGE_VERSION);
+        const char* stage = (type == GL_VERTEX_SHADER) ? "vertex" :
+                            (type == GL_FRAGMENT_SHADER ? "fragment" : "shader");
+        Log("Shader compile error (%s, %s, len=%d): %s",
+            label ? label : "unknown", stage, (int)written, log.data());
+        Log("Shader source (%s):\n%s", label ? label : stage, src ? src : "<null>");
+        Log("GLSL version string: %s", glsl ? (const char*)glsl : "unknown");
         pglDeleteShader(sh);
         return 0;
     }
@@ -552,6 +588,8 @@ bool CobraScreen::draw2DStretch(CobraTexture* img, Uint32 imgId,float x, float y
 bool CobraScreen::setupGLPipeline()
 {
     const char* glVersionStr = (const char*)glGetString(GL_VERSION);
+    const char* glslVersionStr = (const char*)glGetString(GL_SHADING_LANGUAGE_VERSION);
+    const int glslVersion = ParseGLSLVersion(glslVersionStr);
     bool isES = (glVersionStr && strstr(glVersionStr, "OpenGL ES"));
     GLint major = 0, minor = 0;
     glGetIntegerv(GL_MAJOR_VERSION, &major);
@@ -560,6 +598,8 @@ bool CobraScreen::setupGLPipeline()
         major = glVersionStr[0] - '0';
         minor = (glVersionStr[2] >= '0' && glVersionStr[2] <= '9') ? glVersionStr[2] - '0' : 0;
     }
+
+    Log("GL version: %s, GLSL: %s", glVersionStr ? glVersionStr : "unknown", glslVersionStr ? glslVersionStr : "unknown");
 
     const char* vsSrcDesktop330 =
         "#version 330 core\n"
@@ -609,6 +649,52 @@ bool CobraScreen::setupGLPipeline()
         "    FragColor = tex * uColor;\n"
         "}\n";
 
+    const char* vsSrcDesktop150 =
+        "#version 150\n"
+        "in vec2 aPos;\n"
+        "in vec2 aUV;\n"
+        "uniform mat4 uProj;\n"
+        "uniform mat4 uModel;\n"
+        "out vec2 vUV;\n"
+        "void main(){\n"
+        "    vUV = aUV;\n"
+        "    gl_Position = uProj * uModel * vec4(aPos, 0.0, 1.0);\n"
+        "}\n";
+
+    const char* fsSrcDesktop150 =
+        "#version 150\n"
+        "in vec2 vUV;\n"
+        "uniform sampler2D uTex;\n"
+        "uniform vec4 uColor;\n"
+        "out vec4 FragColor;\n"
+        "void main(){\n"
+        "    vec4 tex = texture(uTex, vUV);\n"
+        "    FragColor = tex * uColor;\n"
+        "}\n";
+
+    const char* vsSrcDesktop140 =
+        "#version 140\n"
+        "in vec2 aPos;\n"
+        "in vec2 aUV;\n"
+        "uniform mat4 uProj;\n"
+        "uniform mat4 uModel;\n"
+        "out vec2 vUV;\n"
+        "void main(){\n"
+        "    vUV = aUV;\n"
+        "    gl_Position = uProj * uModel * vec4(aPos, 0.0, 1.0);\n"
+        "}\n";
+
+    const char* fsSrcDesktop140 =
+        "#version 140\n"
+        "in vec2 vUV;\n"
+        "uniform sampler2D uTex;\n"
+        "uniform vec4 uColor;\n"
+        "out vec4 FragColor;\n"
+        "void main(){\n"
+        "    vec4 tex = texture(uTex, vUV);\n"
+        "    FragColor = tex * uColor;\n"
+        "}\n";
+
     const char* vsSrc120 =
         "#version 120\n"
         "attribute vec2 aPos;\n"
@@ -631,20 +717,65 @@ bool CobraScreen::setupGLPipeline()
         "    gl_FragColor = tex * uColor;\n"
         "}\n";
 
-    struct ShaderPair { const char* vs; const char* fs; bool bindAttribs; };
-    ShaderPair candidates[3] = {
-        { vsSrcDesktop330, fsSrcDesktop330, false },
-        { vsSrc120, fsSrc120, true },
-        { vsSrcES300, fsSrcES300, false }
+    const char* vsSrcES100 =
+        "#version 100\n"
+        "attribute vec2 aPos;\n"
+        "attribute vec2 aUV;\n"
+        "uniform mat4 uProj;\n"
+        "uniform mat4 uModel;\n"
+        "varying vec2 vUV;\n"
+        "void main(){\n"
+        "    vUV = aUV;\n"
+        "    gl_Position = uProj * uModel * vec4(aPos, 0.0, 1.0);\n"
+        "}\n";
+
+    const char* fsSrcES100 =
+        "#version 100\n"
+        "precision mediump float;\n"
+        "varying vec2 vUV;\n"
+        "uniform sampler2D uTex;\n"
+        "uniform vec4 uColor;\n"
+        "void main(){\n"
+        "    vec4 tex = texture2D(uTex, vUV);\n"
+        "    gl_FragColor = tex * uColor;\n"
+        "}\n";
+
+    struct ShaderVariant {
+        const char* name;
+        const char* vs;
+        const char* fs;
+        int minGLSL;       // scaled by 100 (330, 150, 120, etc.)
+        bool bindAttribs;  // true when we need glBindAttribLocation (no layout qualifier)
+        bool isES;
     };
 
-    int order[3] = {0,1,2};
-    if (isES) { order[0] = 2; order[1] = 1; order[2] = 0; }
+    ShaderVariant desktopVariants[] = {
+        { "330 core", vsSrcDesktop330, fsSrcDesktop330, 330, false, false },
+        { "150",      vsSrcDesktop150, fsSrcDesktop150, 150, true,  false },
+        { "140",      vsSrcDesktop140, fsSrcDesktop140, 140, true,  false },
+        { "120",      vsSrc120,        fsSrc120,        120, true,  false },
+    };
 
-    for (int i = 0; i < 3; i++) {
-        ShaderPair sp = candidates[order[i]];
-        GLuint vs = CompileShader(GL_VERTEX_SHADER, sp.vs);
-        GLuint fs = CompileShader(GL_FRAGMENT_SHADER, sp.fs);
+    ShaderVariant esVariants[] = {
+        { "300 es",   vsSrcES300, fsSrcES300, 300, false, true },
+        { "100 es",   vsSrcES100, fsSrcES100, 100, true,  true },
+    };
+
+    ShaderVariant* variants = isES ? esVariants : desktopVariants;
+    size_t variantCount = isES ? (sizeof(esVariants)/sizeof(esVariants[0]))
+                               : (sizeof(desktopVariants)/sizeof(desktopVariants[0]));
+
+    for (size_t i = 0; i < variantCount; i++) {
+        ShaderVariant sv = variants[i];
+
+        if (glslVersion > 0 && glslVersion < sv.minGLSL) {
+            Log("Skipping shader variant %s (requires GLSL %d, have %d)",
+                sv.name, sv.minGLSL, glslVersion);
+            continue;
+        }
+
+        GLuint vs = CompileShader(GL_VERTEX_SHADER, sv.vs, sv.name);
+        GLuint fs = CompileShader(GL_FRAGMENT_SHADER, sv.fs, sv.name);
         if (!vs || !fs) {
             if (vs) pglDeleteShader(vs);
             if (fs) pglDeleteShader(fs);
@@ -654,7 +785,7 @@ bool CobraScreen::setupGLPipeline()
         mShaderProgram = pglCreateProgram();
         pglAttachShader(mShaderProgram, vs);
         pglAttachShader(mShaderProgram, fs);
-        if (sp.bindAttribs) {
+        if (sv.bindAttribs) {
             pglBindAttribLocation(mShaderProgram, 0, "aPos");
             pglBindAttribLocation(mShaderProgram, 1, "aUV");
         }
@@ -692,6 +823,7 @@ bool CobraScreen::setupGLPipeline()
         pglUseProgram(0);
 
         mGLReady = true;
+        Log("Using shader variant: %s", sv.name);
         return true;
     }
 
