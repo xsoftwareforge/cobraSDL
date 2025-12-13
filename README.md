@@ -6,9 +6,6 @@
 - TicTacToeDemo. 
 
 ### Build with CMake (SDL2 or SDL3)
-    # from the repo root (folder that contains this README and CMakeLists.txt)
-    cd cobraSDL
-    # configure out-of-source
     cmake -S . -B build -DCOBRA_SDL_VERSION=2   # choose 2 or 3
     cmake --build build --config Debug          # or Release
 
