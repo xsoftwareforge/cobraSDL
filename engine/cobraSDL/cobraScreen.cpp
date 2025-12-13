@@ -137,6 +137,7 @@ static PFNGLUNIFORM1FPROC              pglUniform1f = NULL;
 PFNGLGENERATEMIPMAPPROC               pglGenerateMipmap = NULL;
 static PFNGLACTIVETEXTUREPROC         pglActiveTexture = NULL;
 static PFNGLGETSHADERSOURCEPROC       pglGetShaderSource = NULL;
+static PFNGLISSHADERPROC              pglIsShader = NULL;
 
 static bool LoadGLFunctions()
 {
@@ -172,54 +173,67 @@ static bool LoadGLFunctions()
     LOAD_GL_PROC(PFNGLGENERATEMIPMAPPROC, pglGenerateMipmap);
     LOAD_GL_PROC(PFNGLACTIVETEXTUREPROC, pglActiveTexture);
     LOAD_GL_PROC(PFNGLGETSHADERSOURCEPROC, pglGetShaderSource);
+    LOAD_GL_PROC(PFNGLISSHADERPROC, pglIsShader);
     return true;
 }
 
 static GLuint CompileShader(GLenum type, const char* src, const char* label)
 {
-    GLuint sh = pglCreateShader(type);
+    GLuint sh = 0;
+    Log("pglCreateShader ptr=%p, pglShaderSource ptr=%p, pglGetShaderiv ptr=%p, pglIsShader ptr=%p for %s\n",
+        (void*)pglCreateShader, (void*)pglShaderSource, (void*)pglGetShaderiv, (void*)pglIsShader,
+        label ? label : "unknown");
+    sh = pglCreateShader(type);
+    Log("glCreateShader(%s, type=%d) returned handle=%u\n", label ? label : "unknown", (int)type, (unsigned int)sh);
+    if (sh == 0) {
+        GLenum err0 = glGetError();
+        Log("glCreateShader returned 0 for %s (type=%d), glGetError=0x%04x\n",
+            label ? label : "unknown", (int)type, (unsigned int)err0);
+        return 0;
+    }
     if (!sh) {
         GLenum err = glGetError();
-        Log("glCreateShader failed for %s (type=%d), glGetError=0x%04x",
+        Log("glCreateShader failed for %s (type=%d), glGetError=0x%04x\n",
             label ? label : "unknown", (int)type, (unsigned int)err);
         return 0;
     }
 
     GLenum err = glGetError();
     if (err != GL_NO_ERROR) {
-        Log("glGetError before shader source (%s): 0x%04x", label ? label : "unknown", (unsigned int)err);
+        Log("glGetError before shader source (%s): 0x%04x\n", label ? label : "unknown", (unsigned int)err);
     }
 
-    Log("Compiling shader %s (handle=%u, type=%d)", label ? label : "unknown", (unsigned int)sh, (int)type);
+    GLboolean isShader = pglIsShader ? pglIsShader(sh) : 0;
+    Log("Compiling shader %s (handle=%u, type=%d, glIsShader=%d)\n", label ? label : "unknown", (unsigned int)sh, (int)type, (int)isShader);
 
     pglShaderSource(sh, 1, &src, NULL);
     err = glGetError();
     if (err != GL_NO_ERROR) {
-        Log("glGetError after glShaderSource (%s): 0x%04x", label ? label : "unknown", (unsigned int)err);
+        Log("glGetError after glShaderSource (%s): 0x%04x\n", label ? label : "unknown", (unsigned int)err);
     }
     GLint srcLenBeforeCompile = 0;
     pglGetShaderiv(sh, GL_SHADER_SOURCE_LENGTH, &srcLenBeforeCompile);
-    Log("GL_SHADER_SOURCE_LENGTH before compile (%s) = %d", label ? label : "unknown", (int)srcLenBeforeCompile);
+    Log("GL_SHADER_SOURCE_LENGTH before compile (%s) = %d\n", label ? label : "unknown", (int)srcLenBeforeCompile);
     if (srcLenBeforeCompile == 0) {
         // Try again with explicit length in case null-termination was ignored.
         GLint explicitLen = (GLint)strlen(src);
         pglShaderSource(sh, 1, &src, &explicitLen);
         pglGetShaderiv(sh, GL_SHADER_SOURCE_LENGTH, &srcLenBeforeCompile);
-        Log("Retry glShaderSource with explicit length=%d, new GL_SHADER_SOURCE_LENGTH=%d",
+        Log("Retry glShaderSource with explicit length=%d, new GL_SHADER_SOURCE_LENGTH=%d\n",
             (int)explicitLen, (int)srcLenBeforeCompile);
         if (srcLenBeforeCompile == 0) {
             // Try to read back the source to see if anything stuck.
             char smallBuf[256] = {0};
             GLsizei copied = 0;
             pglGetShaderSource(sh, sizeof(smallBuf)-1, &copied, smallBuf);
-            Log("glGetShaderSource returned %d bytes before compile (%s): '%s'", (int)copied, label ? label : "unknown", smallBuf);
+            Log("glGetShaderSource returned %d bytes before compile (%s): '%s'\n", (int)copied, label ? label : "unknown", smallBuf);
         }
     }
 
     pglCompileShader(sh);
     err = glGetError();
     if (err != GL_NO_ERROR) {
-        Log("glGetError after glCompileShader (%s): 0x%04x", label ? label : "unknown", (unsigned int)err);
+        Log("glGetError after glCompileShader (%s): 0x%04x\n", label ? label : "unknown", (unsigned int)err);
     }
 
     GLint status = 0;
@@ -245,16 +259,16 @@ static GLuint CompileShader(GLenum type, const char* src, const char* label)
             std::vector<char> srcDump(srcLen + 1, 0);
             GLsizei got = 0;
             pglGetShaderSource(sh, srcLen, &got, srcDump.data());
-            Log("Retrieved shader source (%s), %d bytes:\n%s", label ? label : stage, (int)got, srcDump.data());
+            Log("Retrieved shader source (%s), %d bytes:\n%s\n", label ? label : stage, (int)got, srcDump.data());
         }
-        Log("Shader compile error (%s, %s, len=%d): %s",
+        Log("Shader compile error (%s, %s, len=%d): %s\n",
             label ? label : "unknown", stage, (int)written, log.data());
-        Log("Shader source (%s):\n%s", label ? label : stage, src ? src : "<null>");
-        Log("GLSL version string: %s", glsl ? (const char*)glsl : "unknown");
-        Log("GL_SHADER_SOURCE_LENGTH before compile=%d, after compile=%d, glGetError=0x%04x",
+        Log("Shader source (%s):\n%s\n", label ? label : stage, src ? src : "<null>");
+        Log("GLSL version string: %s\n", glsl ? (const char*)glsl : "unknown");
+        Log("GL_SHADER_SOURCE_LENGTH before compile=%d, after compile=%d, glGetError=0x%04x\n",
             (int)srcLenBeforeCompile, (int)srcLenAfterCompile, (unsigned int)err);
         if (err != GL_NO_ERROR) {
-            Log("glGetError after compile: 0x%04x", (unsigned int)err);
+            Log("glGetError after compile: 0x%04x\n", (unsigned int)err);
         }
         pglDeleteShader(sh);
         return 0;
@@ -661,7 +675,7 @@ bool CobraScreen::setupGLPipeline()
         minor = (glVersionStr[2] >= '0' && glVersionStr[2] <= '9') ? glVersionStr[2] - '0' : 0;
     }
 
-    Log("GL version: %s, GLSL: %s (parsed=%d)%s",
+    Log("GL version: %s, GLSL: %s (parsed=%d)%s\n",
         glVersionStr ? glVersionStr : "unknown",
         glslVersionStr ? glslVersionStr : "unknown",
         glslVersion,
@@ -673,7 +687,7 @@ bool CobraScreen::setupGLPipeline()
 #ifdef GL_CONTEXT_FLAGS
     glGetIntegerv(GL_CONTEXT_FLAGS, &flags);
 #endif
-    Log("GL context profile mask=0x%x, flags=0x%x", (unsigned int)profile, (unsigned int)flags);
+    Log("GL context profile mask=0x%x, flags=0x%x\n", (unsigned int)profile, (unsigned int)flags);
 
     const char* vsSrcDesktop330 =
         "#version 330 core\n"
@@ -874,12 +888,12 @@ bool CobraScreen::setupGLPipeline()
         ShaderVariant sv = variants[i];
 
         if (!preferES && glslVersion > 0 && glslVersion < sv.minGLSL) {
-            Log("Skipping shader variant %s (requires GLSL %d, have %d)",
-                sv.name, sv.minGLSL, glslVersion);
+        Log("Skipping shader variant %s (requires GLSL %d, have %d)\n",
+            sv.name, sv.minGLSL, glslVersion);
             continue;
         }
 
-        Log("Trying shader variant: %s", sv.name);
+        Log("Trying shader variant: %s\n", sv.name);
         GLuint vs = CompileShader(GL_VERTEX_SHADER, sv.vs, sv.name);
         GLuint fs = CompileShader(GL_FRAGMENT_SHADER, sv.fs, sv.name);
         if (!vs || !fs) {
