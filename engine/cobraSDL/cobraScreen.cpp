@@ -188,10 +188,22 @@ static GLuint CompileShader(GLenum type, const char* src, const char* label)
         Log("glGetError before shader source (%s): 0x%04x", label ? label : "unknown", (unsigned int)err);
     }
 
+    Log("Compiling shader %s (handle=%u, type=%d)", label ? label : "unknown", (unsigned int)sh, (int)type);
+
     pglShaderSource(sh, 1, &src, NULL);
     err = glGetError();
     if (err != GL_NO_ERROR) {
         Log("glGetError after glShaderSource (%s): 0x%04x", label ? label : "unknown", (unsigned int)err);
+    }
+    GLint srcLenBeforeCompile = 0;
+    pglGetShaderiv(sh, GL_SHADER_SOURCE_LENGTH, &srcLenBeforeCompile);
+    Log("GL_SHADER_SOURCE_LENGTH before compile (%s) = %d", label ? label : "unknown", (int)srcLenBeforeCompile);
+    if (srcLenBeforeCompile == 0) {
+        // Try to read back the source to see if anything stuck.
+        char smallBuf[256] = {0};
+        GLsizei copied = 0;
+        pglGetShaderSource(sh, sizeof(smallBuf)-1, &copied, smallBuf);
+        Log("glGetShaderSource returned %d bytes before compile (%s): '%s'", (int)copied, label ? label : "unknown", smallBuf);
     }
 
     pglCompileShader(sh);
@@ -211,17 +223,26 @@ static GLuint CompileShader(GLenum type, const char* src, const char* label)
         pglGetShaderInfoLog(sh, (GLsizei)log.size(), &written, log.data());
         log.back() = '\0';
 
+        GLint srcLenAfterCompile = 0;
+        pglGetShaderiv(sh, GL_SHADER_SOURCE_LENGTH, &srcLenAfterCompile);
         const GLubyte* glsl = glGetString(GL_SHADING_LANGUAGE_VERSION);
         const char* stage = (type == GL_VERTEX_SHADER) ? "vertex" :
                             (type == GL_FRAGMENT_SHADER ? "fragment" : "shader");
         err = glGetError();
         GLint srcLen = 0;
         pglGetShaderiv(sh, GL_SHADER_SOURCE_LENGTH, &srcLen);
+        if (srcLen > 0) {
+            std::vector<char> srcDump(srcLen + 1, 0);
+            GLsizei got = 0;
+            pglGetShaderSource(sh, srcLen, &got, srcDump.data());
+            Log("Retrieved shader source (%s), %d bytes:\n%s", label ? label : stage, (int)got, srcDump.data());
+        }
         Log("Shader compile error (%s, %s, len=%d): %s",
             label ? label : "unknown", stage, (int)written, log.data());
         Log("Shader source (%s):\n%s", label ? label : stage, src ? src : "<null>");
         Log("GLSL version string: %s", glsl ? (const char*)glsl : "unknown");
-        Log("GL_SHADER_SOURCE_LENGTH=%d, glGetError=0x%04x", (int)srcLen, (unsigned int)err);
+        Log("GL_SHADER_SOURCE_LENGTH before compile=%d, after compile=%d, glGetError=0x%04x",
+            (int)srcLenBeforeCompile, (int)srcLenAfterCompile, (unsigned int)err);
         if (err != GL_NO_ERROR) {
             Log("glGetError after compile: 0x%04x", (unsigned int)err);
         }
