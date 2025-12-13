@@ -18,13 +18,10 @@
 
 
 // Includes
-//#ifdef WIN32										// If We're under MSVC
-//#include <windows.h>								// We Need The Windows Header
-//#else												// Otherwhise
 #include <stdio.h>									// We Need The Standard IO Header
 #include <stdlib.h>									// The Standard Library Header
 #include <stdarg.h>									// And The Standard Argument Header For va_list
-//#endif												// Then
+#include <errno.h>
 
 #include "cobraglobals.h"
 #ifdef COBRA_SDL3
@@ -36,6 +33,7 @@
 
 // Globals
 static FILE *ErrorLog;								// The File For Error Logging
+static char gLogFilePath[512] = {0};                // Remember where we write
 
 
 // Code
@@ -63,14 +61,32 @@ int Log(const char *szFormat, ...)						// Add A Line To The Log
 
 bool InitErrorLog(const char* log_file, const char* app_name, const char* app_version)								// Initializes Error Logging
 {
-	if(!(ErrorLog = fopen(log_file, "w")))			// If We Can't Open LOG_FILE For Writing
-	{
-		perror("Can't init Logfile!\n" );			// Report With perror() (Standard + Explains Cause Of The Error) 
-		//NO way ! exit(1);									// And Exit, This Is Critical, We Want Logging
+	// try current working directory first
+	ErrorLog = fopen(log_file, "w");
+	if (!ErrorLog) {
+		SDL_Log("Can't open log file '%s' (%s). Trying SDL_GetPrefPath fallback.", log_file, strerror(errno));
+
+		char* prefPath = SDL_GetPrefPath("cobraSDL", app_name ? app_name : "cobraSDL");
+		if (prefPath) {
+			snprintf(gLogFilePath, sizeof(gLogFilePath), "%s%s", prefPath, log_file);
+			SDL_free(prefPath);
+
+			ErrorLog = fopen(gLogFilePath, "w");
+			if (!ErrorLog) {
+				SDL_Log("Still failed to open log file at '%s' (%s). Logging to stdout only.",
+				        gLogFilePath, strerror(errno));
+			}
+		} else {
+			SDL_Log("SDL_GetPrefPath failed: %s", SDL_GetError());
+		}
+	} else {
+		snprintf(gLogFilePath, sizeof(gLogFilePath), "%s", log_file);
 	}
 
 	Log("%s V%s -- Log Init...\n\n", 
 		app_name, app_version);						// We Print The Name Of The App In The Log
+	if (gLogFilePath[0])
+		SDL_Log("Writing cobraSDL log to: %s", gLogFilePath);
 
 	return true;									// Otherwhise Return TRUE (Everything Went OK)
 }

@@ -30,6 +30,7 @@
 #endif
 
 #include <cctype>
+#include <cinttypes>
 #include <algorithm>
 #include <math.h>
 #include <vector>
@@ -214,7 +215,7 @@ static GLuint CompileShader(GLenum type, const char* src, const char* label)
 	CobraScreen::CobraScreen(VideoMode lVM) 
 	{
 #ifdef COBRA_SDL3
-if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
+if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) {
 #else
 if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) {
 #endif
@@ -599,7 +600,11 @@ bool CobraScreen::setupGLPipeline()
         minor = (glVersionStr[2] >= '0' && glVersionStr[2] <= '9') ? glVersionStr[2] - '0' : 0;
     }
 
-    Log("GL version: %s, GLSL: %s", glVersionStr ? glVersionStr : "unknown", glslVersionStr ? glslVersionStr : "unknown");
+    Log("GL version: %s, GLSL: %s (parsed=%d)%s",
+        glVersionStr ? glVersionStr : "unknown",
+        glslVersionStr ? glslVersionStr : "unknown",
+        glslVersion,
+        isES ? " [ES]" : "");
 
     const char* vsSrcDesktop330 =
         "#version 330 core\n"
@@ -695,6 +700,29 @@ bool CobraScreen::setupGLPipeline()
         "    FragColor = tex * uColor;\n"
         "}\n";
 
+    const char* vsSrcDesktop130 =
+        "#version 130\n"
+        "in vec2 aPos;\n"
+        "in vec2 aUV;\n"
+        "uniform mat4 uProj;\n"
+        "uniform mat4 uModel;\n"
+        "out vec2 vUV;\n"
+        "void main(){\n"
+        "    vUV = aUV;\n"
+        "    gl_Position = uProj * uModel * vec4(aPos, 0.0, 1.0);\n"
+        "}\n";
+
+    const char* fsSrcDesktop130 =
+        "#version 130\n"
+        "in vec2 vUV;\n"
+        "uniform sampler2D uTex;\n"
+        "uniform vec4 uColor;\n"
+        "out vec4 FragColor;\n"
+        "void main(){\n"
+        "    vec4 tex = texture(uTex, vUV);\n"
+        "    FragColor = tex * uColor;\n"
+        "}\n";
+
     const char* vsSrc120 =
         "#version 120\n"
         "attribute vec2 aPos;\n"
@@ -753,6 +781,7 @@ bool CobraScreen::setupGLPipeline()
         { "330 core", vsSrcDesktop330, fsSrcDesktop330, 330, false, false },
         { "150",      vsSrcDesktop150, fsSrcDesktop150, 150, true,  false },
         { "140",      vsSrcDesktop140, fsSrcDesktop140, 140, true,  false },
+        { "130",      vsSrcDesktop130, fsSrcDesktop130, 130, true,  false },
         { "120",      vsSrc120,        fsSrc120,        120, true,  false },
     };
 
@@ -774,6 +803,7 @@ bool CobraScreen::setupGLPipeline()
             continue;
         }
 
+        Log("Trying shader variant: %s", sv.name);
         GLuint vs = CompileShader(GL_VERTEX_SHADER, sv.vs, sv.name);
         GLuint fs = CompileShader(GL_FRAGMENT_SHADER, sv.fs, sv.name);
         if (!vs || !fs) {

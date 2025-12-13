@@ -48,6 +48,7 @@ CobraMain::CobraMain() {
 	mSettings.Vsync		   = true;
 	mSettings.Fsaa		   = 0;
 	mSettings.minDt		   = 16; // max 32 ?
+	mSettings.ScaleScreen  = true;
 
 	mSettings.Caption	   = "Cobra";
 	mSettings.Version	   = "0.241204";
