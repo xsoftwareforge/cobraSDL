@@ -29,7 +29,8 @@
 
 #include "cobraglobals.h"
 #include "cobraTexture.h"
-#include "cobraMath.h"
+
+struct Mat4Simple { float m[16]; };
 
 class CobraScreen
 {
@@ -49,8 +50,8 @@ private:
 	GLuint mQuadVbo;
 	GLint  mUniformProj;
 	GLint  mUniformModel;
-	GLint  mUniformColor;
-	Mat4   mProjMatrix;
+    GLint  mUniformColor;
+    Mat4Simple mProjMatrix;
 	VideoMode mScreenMode;
 	Uint32  _mWidth;
 	Uint32  _mHeight;

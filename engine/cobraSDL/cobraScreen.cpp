@@ -30,15 +30,54 @@
 #endif
 
 #include <algorithm>
+#include <math.h>
 
 #include "cobraScreen.h"
 #include "cobra2DOpenGL.h"
 #include "errorlog.h"
 
-// Minimal GL loader for functions beyond 1.1
 #define LOAD_GL_PROC(type, name) \
     name = reinterpret_cast<type>(SDL_GL_GetProcAddress(#name)); \
     if (!name) { Log("Failed to load GL function %s", #name); return false; }
+
+static Mat4Simple Mat4Identity() {
+    Mat4Simple r = {};
+    r.m[0] = r.m[5] = r.m[10] = r.m[15] = 1.f;
+    return r;
+}
+static Mat4Simple Mat4Ortho(float left, float right, float bottom, float top, float znear, float zfar) {
+    Mat4Simple r = {};
+    r.m[0]  = 2.f / (right - left);
+    r.m[5]  = 2.f / (top - bottom);
+    r.m[10] = -2.f / (zfar - znear);
+    r.m[15] = 1.f;
+    r.m[12] = - (right + left) / (right - left);
+    r.m[13] = - (top + bottom) / (top - bottom);
+    r.m[14] = - (zfar + znear) / (zfar - znear);
+    return r;
+}
+static Mat4Simple Mat4Mul(const Mat4Simple& a, const Mat4Simple& b) {
+    Mat4Simple r = {};
+    for (int row=0; row<4; ++row)
+        for (int col=0; col<4; ++col)
+            r.m[col + row*4] =
+                a.m[0 + row*4]*b.m[col+0] +
+                a.m[1 + row*4]*b.m[col+4] +
+                a.m[2 + row*4]*b.m[col+8] +
+                a.m[3 + row*4]*b.m[col+12];
+    return r;
+}
+static Mat4Simple Mat4Translate(float x,float y,float z){
+    Mat4Simple r = Mat4Identity();
+    r.m[12]=x; r.m[13]=y; r.m[14]=z;
+    return r;
+}
+static Mat4Simple Mat4RotateZ(float rad){
+    Mat4Simple r = Mat4Identity();
+    float c = cosf(rad), s = sinf(rad);
+    r.m[0]=c; r.m[4]=-s; r.m[1]=s; r.m[5]=c;
+    return r;
+}
 
 static PFNGLGENVERTEXARRAYSPROC        pglGenVertexArrays = NULL;
 static PFNGLBINDVERTEXARRAYPROC        pglBindVertexArray = NULL;
@@ -70,6 +109,7 @@ static PFNGLUNIFORM4FPROC              pglUniform4f = NULL;
 static PFNGLUNIFORM1IPROC              pglUniform1i = NULL;
 static PFNGLUNIFORM1FPROC              pglUniform1f = NULL;
 PFNGLGENERATEMIPMAPPROC               pglGenerateMipmap = NULL;
+static PFNGLACTIVETEXTUREPROC         pglActiveTexture = NULL;
 
 static bool LoadGLFunctions()
 {
@@ -103,6 +143,7 @@ static bool LoadGLFunctions()
     LOAD_GL_PROC(PFNGLUNIFORM1IPROC, pglUniform1i);
     LOAD_GL_PROC(PFNGLUNIFORM1FPROC, pglUniform1f);
     LOAD_GL_PROC(PFNGLGENERATEMIPMAPPROC, pglGenerateMipmap);
+    LOAD_GL_PROC(PFNGLACTIVETEXTUREPROC, pglActiveTexture);
     return true;
 }
 
@@ -297,10 +338,10 @@ SDL_SetWindowMinimumSize(mWindow, 320, 240);
 }
 
 
-	if (!LoadGLFunctions()) {
-		Log("Failed to load GL functions");
-		return false;
-	}
+        if (!LoadGLFunctions()) {
+            Log("Failed to load GL functions");
+            return false;
+        }
 
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -480,7 +521,7 @@ bool CobraScreen::draw2DStretch(CobraTexture* img, Uint32 imgId,float x, float y
         -cx,  cy, texLeft,  texBottom
     };
 
-    Mat4 model = Mat4Identity();
+    Mat4Simple model = Mat4Identity();
     model = Mat4Mul(model, Mat4Translate(x, y, -z));
     if (rot != 0.f)
         model = Mat4Mul(model, Mat4RotateZ(rot * 0.01745329251994f));

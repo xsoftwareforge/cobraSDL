@@ -24,11 +24,11 @@
 
 #include "cobraglobals.h"
 #ifdef COBRA_SDL3
-	#include <SDL3/SDL.h>
-	#include <SDL3/SDL_opengl.h>
+    #include <SDL3/SDL.h>
+    #include <SDL3/SDL_opengl.h>
 #else
-	#include <SDL2/SDL.h>
-	#include <SDL2/SDL_opengl.h>
+    #include <SDL2/SDL.h>
+    #include <SDL2/SDL_opengl.h>
 #endif
 #ifdef SDL_IMAGE
   #ifdef COBRA_SDL3
@@ -41,7 +41,9 @@
 #include "cobraTexture.h"
 #include "errorlog.h"
 
+// use SDL loader (defined in cobraScreen.cpp)
 extern PFNGLGENERATEMIPMAPPROC pglGenerateMipmap;
+
 //------------------------------------------------------------------------------
 //constructor
 CobraTexture::CobraTexture(void) {
@@ -177,7 +179,7 @@ void CobraTexture::bindOpenGL(SDL_Surface* lSurface)
       glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, & value);
 
       value = (value > max_anisotropy) ? max_anisotropy : value;
-      glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, value);
+      // optional anisotropy when available
     }
     //<< anisotropic
 
