@@ -201,11 +201,19 @@ static GLuint CompileShader(GLenum type, const char* src, const char* label)
     pglGetShaderiv(sh, GL_SHADER_SOURCE_LENGTH, &srcLenBeforeCompile);
     Log("GL_SHADER_SOURCE_LENGTH before compile (%s) = %d", label ? label : "unknown", (int)srcLenBeforeCompile);
     if (srcLenBeforeCompile == 0) {
-        // Try to read back the source to see if anything stuck.
-        char smallBuf[256] = {0};
-        GLsizei copied = 0;
-        pglGetShaderSource(sh, sizeof(smallBuf)-1, &copied, smallBuf);
-        Log("glGetShaderSource returned %d bytes before compile (%s): '%s'", (int)copied, label ? label : "unknown", smallBuf);
+        // Try again with explicit length in case null-termination was ignored.
+        GLint explicitLen = (GLint)strlen(src);
+        pglShaderSource(sh, 1, &src, &explicitLen);
+        pglGetShaderiv(sh, GL_SHADER_SOURCE_LENGTH, &srcLenBeforeCompile);
+        Log("Retry glShaderSource with explicit length=%d, new GL_SHADER_SOURCE_LENGTH=%d",
+            (int)explicitLen, (int)srcLenBeforeCompile);
+        if (srcLenBeforeCompile == 0) {
+            // Try to read back the source to see if anything stuck.
+            char smallBuf[256] = {0};
+            GLsizei copied = 0;
+            pglGetShaderSource(sh, sizeof(smallBuf)-1, &copied, smallBuf);
+            Log("glGetShaderSource returned %d bytes before compile (%s): '%s'", (int)copied, label ? label : "unknown", smallBuf);
+        }
     }
 
     pglCompileShader(sh);
