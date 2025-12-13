@@ -19,7 +19,7 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 // IN THE SOFTWARE.
 //-----------------------------------------------------------------------------
-// Cobra Game Game Engine
+// Cobra Game Engine
 //
 // Author: T.Huehn (XXTH)
 // Desc  : Main Class handles input and init screen stuff.
@@ -29,10 +29,8 @@
 #include "cobraglobals.h"
 #ifdef COBRA_SDL3
 	#include <SDL3/SDL.h>
-	#include <SDL3/SDL_opengles2.h>
 #else
 	#include <SDL2/SDL.h>
-	#include <SDL2/SDL_opengl.h>
 #endif
 
 #include <vector>

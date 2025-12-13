@@ -22,13 +22,6 @@
 
 #include "cobraRenderObject.h"
 
-#ifdef COBRA_SDL3
-	#include <SDL3/SDL.h>
-	#include <SDL3/SDL_opengles2.h>
-#else
-	#include <SDL2/SDL.h>
-	#include <SDL2/SDL_opengl.h>
-#endif
 //--------------------------------------------------------------------------------------
 void cobraRenderObject::Update(Uint32 dt)
 {

@@ -19,7 +19,7 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 // IN THE SOFTWARE.
 //-----------------------------------------------------------------------------
-// Cobra Game Game Engine
+// Cobra Game Engine
 //
 // Author: T.Huehn (XXTH)
 // Desc  : Base class for inheritance
