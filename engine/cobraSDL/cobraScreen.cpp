@@ -250,6 +250,7 @@
 		 if (!mVsync)
 			SDL_GL_SetSwapInterval(0);
 
+
 		return true;
 	}
 	//-------------------------------------------------------------------------------
@@ -472,47 +473,8 @@ bool CobraScreen::draw2DStretch(CobraTexture* img, Uint32 imgId,float x, float y
     float texTop    = (float)aRowIdx * texH;
     float texBottom = texTop  + texH;
 
-/* zu blöd heute
 
-	//glVertex4f( GLfloat(x), GLfloat(y), 0.0f, 1.0f );
-	float vertices[] =
-	{
-		GLfloat(w), 0.f, 0.0, // top right corner
-		0.f, 0.f, 0.0, // top left corner
-		0.f, GLfloat(h), 0.0, // bottom left corner
-		GLfloat(w), GLfloat(h), 0.0 // bottom right corner
-	};
-
-	float texCoords[] =
-	{
-		texLeft + w, texTop, 0.0, // top right corner
-		texLeft, texTop, 0.0, // top left corner
-		texLeft, texTop + h, 0.0, // bottom left corner
-		texLeft + w, texTop + h, 0.0 // bottom right corner
-	};
-
-
-	glEnableClientState( GL_VERTEX_ARRAY );
-	glVertexPointer( 3, GL_FLOAT, 0, vertices ); // point to the vertices to be used
-	//glDrawArrays( GL_LINES, 0, sizeof(vertices) );
-	glDrawArrays( GL_QUADS, 0, 4 ); // draw the vertixes
-
-	glDisableClientState( GL_VERTEX_ARRAY );
-
-*/
-	/*
-
-	glEnableClientState( GL_TEXTURE_COORD_ARRAY );
-	glTexCoordPointer( 2, GL_FLOAT, 2*sizeof(GL_FLOAT), texCoords );
-
-	glEnableClientState( GL_VERTEX_ARRAY ); // tell OpenGL that you're using a vertex array for fixed-function attribute
-	glVertexPointer( 3, GL_FLOAT, 0, vertices ); // point to the vertices to be used
-	glDrawArrays( GL_QUADS, 0, 4 ); // draw the vertixes
-	glDisableClientState( GL_VERTEX_ARRAY ); // tell OpenGL that you're finished using the vertex arrayattribute
-
-	*/
-
-/* Old OPENGL Stuff: */
+	// FIXME openGL function pipeline :
 	glBegin(GL_QUADS);
 		glTexCoord2f(texLeft,texTop);		glVertex2i(0,0);
 		glTexCoord2f(texLeft, texBottom);	glVertex2i(0,h);
@@ -528,4 +490,3 @@ bool CobraScreen::draw2DStretch(CobraTexture* img, Uint32 imgId,float x, float y
 
 	return true;
 }
-

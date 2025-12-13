@@ -18,7 +18,7 @@ private:
     cobraBitmapFont* mCellLabels[9] = {0};
     cobraBitmapFont* mStatusLabel = NULL;
     cobraBitmapFont* mHintLabel = NULL;
-    cobraBitmapFont* mGridLabels[4] = {0}; // simple text-based grid lines
+    // cobraBitmapFont* mGridLabels[4] = {0}; // simple text-based grid lines
 
     std::array<Player, 9> mBoard;
     Player mCurrentPlayer = PlayerX;
@@ -66,13 +66,16 @@ public:
         buildGridLabels();
 
         mStatusLabel = new cobraBitmapFont(mFontTex, getScreen());
-        mStatusLabel->set("Player X turn", mBoardLeft, mBoardTop - 60, 26, 32, 0.9f, 0.9f, 1.f, 1.f);
+        //mStatusLabel->set("Player X turn", 10, 10, 26, 32, 0.9f, 0.9f, 1.f, 1.f);
+        mStatusLabel->set("Player X turn", getScreen()->getCenterX(), mBoardTop - 50, 26, 32, 0.9f, 0.9f, 1.f, 1.f);
+        mStatusLabel->setAlign(FontAlign_Center);
         mStatusLabel->setLayer(0.05f);
         queueObject(mStatusLabel);
 
         mHintLabel = new cobraBitmapFont(mFontTex, getScreen());
-        mHintLabel->set("Click cells to play. Press R to reset.", mBoardLeft, mBoardTop + mBoardSize + 30,
+        mHintLabel->set("Click cells to play. Press R to reset.", getScreen()->getCenterX() , mBoardTop + mBoardSize + 30,
                         18, 24, 0.8f, 0.8f, 0.8f, 1.f);
+        mHintLabel->setAlign(FontAlign_Center);
         mHintLabel->setLayer(0.05f);
         queueObject(mHintLabel);
 
@@ -92,36 +95,36 @@ public:
         mGameOver = false;
         mMoveCount = 0;
         updateCellLabels();
-        mStatusLabel->set("Player X turn", mBoardLeft, mBoardTop - 60, 26, 32, 0.9f, 0.9f, 1.f, 1.f);
+        mStatusLabel->setCaption("Player X turn");
     }
 
     void buildGridLabels()
     {
         // Two vertical and two horizontal lines made of characters.
         // Vertical lines
-        const char* vLine = "||||||||||||||||||||||||||||||||||||";
-        int vCharW = 8;
-        int vCharH = 12;
-        int xOffsets[2] = { mBoardLeft + mCellSize, mBoardLeft + 2 * mCellSize };
-        for (int i = 0; i < 2; i++) {
-            cobraBitmapFont* line = new cobraBitmapFont(mFontTex, getScreen());
-            line->set(vLine, xOffsets[i], mBoardTop + 10, vCharW, vCharH, 0.5f, 0.5f, 0.5f, 1.f);
-            line->setLayer(0.2f);
-            queueObject(line);
-            mGridLabels[i] = line;
-        }
-        // Horizontal lines
-        const char* hLine = "----------------------------------------";
-        int hCharW = 10;
-        int hCharH = 8;
-        int yOffsets[2] = { mBoardTop + mCellSize, mBoardTop + 2 * mCellSize };
-        for (int i = 0; i < 2; i++) {
-            cobraBitmapFont* line = new cobraBitmapFont(mFontTex, getScreen());
-            line->set(hLine, mBoardLeft, yOffsets[i], hCharW, hCharH, 0.5f, 0.5f, 0.5f, 1.f);
-            line->setLayer(0.2f);
-            queueObject(line);
-            mGridLabels[2 + i] = line;
-        }
+        // const char* vLine = "||||||||||||||||||||||||||||||||||||";
+        // int vCharW = 8;
+        // int vCharH = 12;
+        // int xOffsets[2] = { mBoardLeft + mCellSize, mBoardLeft + 2 * mCellSize };
+        // for (int i = 0; i < 2; i++) {
+        //     cobraBitmapFont* line = new cobraBitmapFont(mFontTex, getScreen());
+        //     line->set(vLine, xOffsets[i], mBoardTop + 10, vCharW, vCharH, 0.5f, 0.5f, 0.5f, 1.f);
+        //     line->setLayer(0.2f);
+        //     queueObject(line);
+        //     mGridLabels[i] = line;
+        // }
+        // // Horizontal lines
+        // const char* hLine = "----------------------------------------";
+        // int hCharW = 10;
+        // int hCharH = 8;
+        // int yOffsets[2] = { mBoardTop + mCellSize, mBoardTop + 2 * mCellSize };
+        // for (int i = 0; i < 2; i++) {
+        //     cobraBitmapFont* line = new cobraBitmapFont(mFontTex, getScreen());
+        //     line->set(hLine, mBoardLeft, yOffsets[i], hCharW, hCharH, 0.5f, 0.5f, 0.5f, 1.f);
+        //     line->setLayer(0.2f);
+        //     queueObject(line);
+        //     mGridLabels[2 + i] = line;
+        // }
     }
 
     void updateCellLabels()
@@ -228,21 +231,19 @@ public:
 
         Player winner = checkWinner();
         if (winner != None) {
-            mStatusLabel->set(winner == PlayerX ? "Player X wins!" : "Player O wins!",
-                              mBoardLeft, mBoardTop - 60, 26, 32, 1.f, 1.f, 0.4f, 1.f);
+            mStatusLabel->setCaption(winner == PlayerX ? "Player X wins!" : "Player O wins!");
             mGameOver = true;
             return;
         }
         if (mMoveCount >= 9) {
-            mStatusLabel->set("Draw! Press R to reset.",
-                              mBoardLeft, mBoardTop - 60, 26, 32, 0.9f, 0.9f, 1.f, 1.f);
+            mStatusLabel->setCaption("Draw! Press R to reset.");
             mGameOver = true;
             return;
         }
 
         mCurrentPlayer = (mCurrentPlayer == PlayerX) ? PlayerO : PlayerX;
-        mStatusLabel->set(mCurrentPlayer == PlayerX ? "Player X turn" : "Player O turn",
-                          mBoardLeft, mBoardTop - 60, 26, 32, 0.9f, 0.9f, 1.f, 1.f);
+        mStatusLabel->setCaption(mCurrentPlayer == PlayerX ? "Player X turn" : "Player O turn");
+
 
         // AI plays as Player O.
         if (!mGameOver && mCurrentPlayer == PlayerO)
@@ -269,10 +270,12 @@ public:
         bool isKeyUp = (event.type == SDL_EVENT_KEY_UP);
         SDL_Keymod mods = event.mod;
         SDL_Keycode key = event.key;
+        const SDL_KeyCode KEY_R = SDLK_R;
 #else
         bool isKeyUp = (event.type == SDL_KEYUP);
         SDL_Keymod mods = (SDL_Keymod)event.keysym.mod;
         SDL_Keycode key = event.keysym.sym;
+        const SDL_KeyCode KEY_R = SDLK_r;
 #endif
         (void)mods;
 
@@ -283,11 +286,7 @@ public:
             case SDLK_ESCAPE:
                 TerminateApplication();
                 break;
-#ifdef COBRA_SDL3
-            case SDLK_R:
-#else
-            case SDLK_r:
-#endif
+            case KEY_R:
                 resetBoard();
                 break;
             default:
@@ -322,6 +321,9 @@ public:
 
     void onDraw() override
     {
+        // Log("DEBUG screen: center: %d,%d size: %dx%d", getScreen()->getCenterX(),
+        //     getScreen()->getCenterY(), getScreen()->getWidth(), getScreen()->getHeight());
+
         if (mBackgroundTex && getScreen()) {
             getScreen()->draw2DStretch(
                 mBackgroundTex, 0,
@@ -340,9 +342,9 @@ int main(int argc, char** argv)
     (void)argc; (void)argv;
     TicTacToeGame* game = new TicTacToeGame();
     game->mSettings.Caption = "TicTacToe";
-    game->mSettings.Version = "0.1";
+    game->mSettings.Version = "0.2";
     game->mSettings.ScreenWidth = 900;
-    game->mSettings.ScreenHeight = 900;
+    game->mSettings.ScreenHeight = 600;
     game->mSettings.ScaleScreen = true;
     game->mSettings.Vsync = true;
     game->mSettings.minDt = 16;

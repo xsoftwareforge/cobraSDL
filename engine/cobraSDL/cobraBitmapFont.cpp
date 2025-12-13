@@ -45,9 +45,20 @@ void cobraBitmapFont::Draw()
     int x = getX();
     int y = getY();
 
-    for (size_t i = 0; i < strlen(mCaption); i++)
+    int lTextlen = strlen(mCaption);
+    int lTextWidth =  lTextlen * mCharWidth;
+    if ( mAlign == FontAlign_Center ) {
+        x -= int(lTextWidth / 2);
+    }
+    else
+    if ( mAlign == FontAlign_Right ) {
+        x -= lTextWidth;
+    }
+
+
+    for (size_t i = 0; i < lTextlen; i++)
     {
-        glColor4f( mR,mG,mB,mA); //FIXME old OPENGL !!
+        glColor4f( mR,mG,mB,mA); //FIXME old openGL !!
         getScreen()->draw2DStretch(
             getTexture() ,
             char(mCaption[i])-mStartChar,

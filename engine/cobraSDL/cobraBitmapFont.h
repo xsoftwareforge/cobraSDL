@@ -30,6 +30,12 @@
 
 #include "cobraRenderObject.h"
 
+enum FontAlign {
+    FontAlign_Left,
+    FontAlign_Center,
+    FontAlign_Right
+};
+
 class cobraBitmapFont : public cobraRenderObject
 {
 protected:
@@ -37,6 +43,7 @@ protected:
     char  mCaption[256];
     int mCharWidth, mCharHeight;
     float mR,mG,mB,mA; //colors
+    FontAlign mAlign;
 
 public:
     cobraBitmapFont(CobraTexture* lTex,
@@ -52,9 +59,13 @@ public:
     , mG(1.f)
     , mB(1.f)
     , mA(1.f)
+    , mAlign(FontAlign_Left)
     { }
 
     void setCaption(const char *szFormat, ...);
+
+    void setAlign(FontAlign lAlign) { mAlign = lAlign; };
+    FontAlign getAlign() { return mAlign; };
 
     void setCharSize(int w, int h)
     {

@@ -86,7 +86,7 @@ bool CobraMain::Initialize()
 		Log("Failed to init  Video / Audio \n");
 		return false;
 	}
-	Log("Setup Screen: Resolution:%d x %d, FullScreen: %d"
+	Log("Setup Screen: Resolution:%d x %d, FullScreen: %d\n"
 		,mSettings.ScreenWidth,mSettings.ScreenHeight, mSettings.FullScreen);
 
 
@@ -255,6 +255,8 @@ void CobraMain::Execute()
 						break;
 			case SDL_EVENT_WINDOW_SHOWN:
 				mAppStatus.Visible = true;
+				//make sure the size is correct
+				getScreen()->updateWindowSize(getScreen()->getWidth(), getScreen()->getHeight());
 				break;
 				//cant test not called on my windowmanager ?! case SDL_WINDOWEVENT_MINIMIZED:
 			case SDL_EVENT_WINDOW_HIDDEN:
@@ -303,6 +305,8 @@ void CobraMain::Execute()
 					switch (E.window.event) {
 						case SDL_WINDOWEVENT_SHOWN:
 							mAppStatus.Visible = true;
+							//make sure the size is correct
+							getScreen()->updateWindowSize(getScreen()->getWidth(), getScreen()->getHeight());
 							break;
 						case SDL_WINDOWEVENT_HIDDEN:
 							mAppStatus.Visible = false;
