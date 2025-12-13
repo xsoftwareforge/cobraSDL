@@ -24,11 +24,11 @@
 
 #include "cobraglobals.h"
 #ifdef COBRA_SDL3
-    #include <SDL3/SDL.h>
-    #include <SDL3/SDL_opengl.h>
+	#include <SDL3/SDL.h>
+	#include <SDL3/SDL_opengles2.h>
 #else
-    #include <SDL2/SDL.h>
-    #include <SDL2/SDL_opengl.h>
+	#include <SDL2/SDL.h>
+	#include <SDL2/SDL_opengl.h>
 #endif
 #ifdef SDL_IMAGE
   #ifdef COBRA_SDL3
@@ -37,10 +37,10 @@
     #include <SDL2/SDL_image.h>
   #endif
 #endif
+#include <GL/glu.h>
 #include "cobraglobals.h"
 #include "cobraTexture.h"
 #include "errorlog.h"
-
 //------------------------------------------------------------------------------
 //constructor
 CobraTexture::CobraTexture(void) {
@@ -176,7 +176,7 @@ void CobraTexture::bindOpenGL(SDL_Surface* lSurface)
       glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, & value);
 
       value = (value > max_anisotropy) ? max_anisotropy : value;
-      // optional anisotropy when available
+      glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, value);
     }
     //<< anisotropic
 
@@ -203,8 +203,8 @@ void CobraTexture::bindOpenGL(SDL_Surface* lSurface)
         lFormat = GL_BGR;
     }
 
-    glTexImage2D(GL_TEXTURE_2D, 0, lBytes == 4 ? GL_RGBA : GL_RGB, lSurface->w, lSurface->h, 0, lFormat, GL_UNSIGNED_BYTE, lSurface->pixels);
-    glGenerateMipmap(GL_TEXTURE_2D);
+    gluBuild2DMipmaps(GL_TEXTURE_2D, lBytes,lSurface->w, lSurface->h, lFormat, GL_UNSIGNED_BYTE, lSurface->pixels);
+
 
    if (!getHandle())
    {
@@ -218,4 +218,5 @@ void CobraTexture::setParts(int cols, int rows) {
    if (cols <1 || rows < 1 ) return;
    mCols = cols;
    mRows = rows;
+
 }

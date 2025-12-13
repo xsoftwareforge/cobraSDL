@@ -30,8 +30,6 @@
 #include "cobraglobals.h"
 #include "cobraTexture.h"
 
-struct Mat4Simple { float m[16]; };
-
 class CobraScreen
 {
 public:
@@ -45,13 +43,6 @@ public:
 private:
 	SDL_Window* mWindow;
 	SDL_GLContext mGL_Context;
-	GLuint mShaderProgram;
-	GLuint mQuadVao;
-	GLuint mQuadVbo;
-	GLint  mUniformProj;
-	GLint  mUniformModel;
-    GLint  mUniformColor;
-    Mat4Simple mProjMatrix;
 	VideoMode mScreenMode;
 	Uint32  _mWidth;
 	Uint32  _mHeight;
@@ -68,7 +59,6 @@ private:
 
 	bool mSDLVideoFailed;
 	Uint32 mScreenFlags;
-	bool mGLReady;
 
 
 
@@ -85,7 +75,6 @@ public:
 	bool setCaption(const char* lCaption);
 	bool setIcon(const char* lFilename);
 	bool setCursor(const char* lFilename,  int hot_x = 0, int hot_y = 0);
-	bool setupGLPipeline();
 
 	void setWidth(Uint32 value)  { _mWidth =  value; _mCenterX = (Uint32)(_mWidth/2.f); }
 	void setHeight(Uint32 value) { _mHeight = value; _mCenterY = (Uint32)(_mHeight/2.f);}
