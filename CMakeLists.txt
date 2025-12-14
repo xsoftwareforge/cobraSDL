@@ -10,9 +10,11 @@ option(COBRA_USE_BUNDLED_SDL3 "Use the bundled cobraSDL/SDL source tree when bui
 
 if (NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type (Debug/Release/...)" FORCE)
-
 endif()
- set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS Debug Release)
+
+if (MAKE_BUILD_TYPE)
+	set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS Debug Release)
+endif()
 
 set(ENGINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/engine/cobraSDL")
 set(DEMO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/FishTankDemo")
