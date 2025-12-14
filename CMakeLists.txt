@@ -7,9 +7,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(COBRA_SDL_VERSION "2" CACHE STRING "Select SDL major version (2 or 3)")
 set_property(CACHE COBRA_SDL_VERSION PROPERTY STRINGS 2 3)
 option(COBRA_USE_BUNDLED_SDL3 "Use the bundled cobraSDL/SDL source tree when building with SDL3" ON)
+
 if (NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type (Debug/Release/...)" FORCE)
+
 endif()
+ set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS Debug Release)
 
 set(ENGINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/engine/cobraSDL")
 set(DEMO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/FishTankDemo")
