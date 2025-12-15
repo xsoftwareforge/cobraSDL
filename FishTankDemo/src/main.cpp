@@ -143,12 +143,12 @@ bool DemoGame::Initialize() {
 	// test BitMapFonr
 	//mLabel1 = new cobraBitmapFont(mHackNerdTex, getScreen());
 	mLabel1 = new cobraBitmapFont(mMono16Tex, getScreen());
-	mLabel1->set("XX XX XX", 7, getScreen()->getHeight() - 14,  13, 28, 1.f, 0.f, 1.f, LabelAlpha);
+	mLabel1->set("XX XX XX", 7, getScreen()->getHeight() - 14,  13, 28, { 1.f, 0.f, 1.f, LabelAlpha} );
 	mLabel1->setLayer(0.f); //push to front
 	queueObject(mLabel1);
 
 	mLabel2 = new cobraBitmapFont(mMono16Tex, getScreen());
-	mLabel2->set("XX XX XX", 450,13, 13, 28, 1.f, 1.f, 1.f, LabelAlpha);
+	mLabel2->set("XX XX XX", 450,13, 13, 28, { 1.f, 1.f, 1.f, LabelAlpha });
 	mLabel2->setLayer(0.f); //push to front
 	queueObject(mLabel2);
 
@@ -185,7 +185,7 @@ bool DemoGame::Initialize() {
 
 	// ************* Game Labels *********************
 	mScoreLabel = new cobraBitmapFont(mHackNerdTex, getScreen());
-	mScoreLabel->set("000000", getScreen()->getWidth() - 6 * 13 ,13, 13, 25, 0.5f, 0.5f, 1.f, LabelAlpha);
+	mScoreLabel->set("000000", getScreen()->getWidth() - 6 * 13 ,13, 13, 25, { 0.5f, 0.5f, 1.f, LabelAlpha });
 	mScoreLabel->setLayer(0.f); //push to front
 	mScoreLabel->setCaption("%06d", 0);
 	queueObject(mScoreLabel);
@@ -196,7 +196,7 @@ bool DemoGame::Initialize() {
 							getScreen()->getWidth() - 6 * 13 ,
 							getScreen()->getHeight() - 13,
 							13, 25,
-							1.f, 0.f, 1.f, LabelAlpha);
+							{ 1.f, 0.f, 1.f, LabelAlpha });
 	mChallengeTimeLabel->setLayer(0.f); //push to front
 	mChallengeTimeLabel->setCaption("%06d", 0);
 	queueObject(mChallengeTimeLabel);
@@ -207,11 +207,11 @@ bool DemoGame::Initialize() {
 	{
 		// counter of current fishes
 		mFishLabel[i] = new GuiFishLabel(mFishTextures[i], mMono16Tex, getScreen());
-		mFishLabel[i]->set("XXXX", 15, y, 13, 28,  1.f, 1.f, 1.f, LabelAlpha);
+		mFishLabel[i]->set("XXXX", 15, y, 13, 28, { 1.f, 1.f, 1.f, LabelAlpha });
 		queueObject(mFishLabel[i]);
 		// goal display
 		mFishGoalDisplay[i] = new cobraBitmapFont( mMono16Tex, getScreen());
-		mFishGoalDisplay[i]->set("XXX", 15 + (4*13), y, 13, 28,  0.f, 0.f, 1.f, LabelAlpha);
+		mFishGoalDisplay[i]->set("XXX", 15 + (4*13), y, 13, 28,  { 0.f, 0.f, 1.f, LabelAlpha });
 		mFishGoalDisplay[i]->setVisible(false);
 		queueObject(mFishGoalDisplay[i]);
 
@@ -283,18 +283,18 @@ void DemoGame::updateFishCounter(){
 	int diff = 0;
 	for (int i = 0 ; i < FishTypeCount; i++) {
 		if (mFishCounter[i] == mFishGoals[i]) {
-			mFishGoalDisplay[i]->setColor(0.f,1.f,0.f,LabelAlpha);
+			mFishGoalDisplay[i]->setColor({0.f,1.f,0.f,LabelAlpha});
 			goalOKCounter++;
 			mScoreInc+=2;
 			mFishGoalDisplay[i]->setCaption(" OK");
 		} else {
 			diff = abs(mFishCounter[i] - mFishGoals[i]);
 			if (mFishCounter[i] > mFishGoals[i]) {
-				mFishGoalDisplay[i]->setColor(1.f,0.2f,0.2f,LabelAlpha);
+				mFishGoalDisplay[i]->setColor({1.f,0.2f,0.2f,LabelAlpha});
 				mFishGoalDisplay[i]->setCaption("-%2d",diff);
 				mScoreInc--;
 			} else {
-				mFishGoalDisplay[i]->setColor(0.7f,0.1f,0.7f,LabelAlpha);
+				mFishGoalDisplay[i]->setColor({0.7f,0.1f,0.7f,LabelAlpha});
 				mFishGoalDisplay[i]->setCaption("+%2d",diff);
 			}
 
@@ -550,9 +550,10 @@ void DemoGame::onMouseButtonEvent(SDL_MouseButtonEvent event)
 //--------------------------------------------------------------------------------------
 void DemoGame::onDraw()
 {
-	getScreen()->draw2DStretch(mBackTex , 0, getScreen()->getCenterX(),getScreen()->getCenterY(),0.99f,getScreen()->getWidth(), getScreen()->getHeight(),0,false,false);
-	getScreen()->draw2DStretch(mRockFarTex , 0, getScreen()->getCenterX(),getScreen()->getCenterY(),0.50f,getScreen()->getWidth(), getScreen()->getHeight(),0,false,false);
-	getScreen()->draw2DStretch(mRockNearTex , 0, getScreen()->getCenterX(),getScreen()->getCenterY(),0.05f,getScreen()->getWidth(), getScreen()->getHeight(),0,false,false);
+	//FIXME uglyDraw2DStretch
+	getScreen()->uglyDraw2DStretch(mBackTex , 0, getScreen()->getCenterX(),getScreen()->getCenterY(),0.99f,getScreen()->getWidth(), getScreen()->getHeight(),0,false,false);
+	getScreen()->uglyDraw2DStretch(mRockFarTex , 0, getScreen()->getCenterX(),getScreen()->getCenterY(),0.50f,getScreen()->getWidth(), getScreen()->getHeight(),0,false,false);
+	getScreen()->uglyDraw2DStretch(mRockNearTex , 0, getScreen()->getCenterX(),getScreen()->getCenterY(),0.05f,getScreen()->getWidth(), getScreen()->getHeight(),0,false,false);
 
 
 

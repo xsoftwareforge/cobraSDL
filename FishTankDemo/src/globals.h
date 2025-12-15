@@ -23,6 +23,6 @@
 #define _GLOBALS_H_
 
 const int FishTypeCount = 7;
-const float LabelAlpha  = 0.3f;
+const float LabelAlpha  = 1.f;
 
 #endif //_GLOBALS_H_

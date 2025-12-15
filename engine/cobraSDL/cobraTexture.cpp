@@ -23,6 +23,7 @@
 //-----------------------------------------------------------------------------
 
 #include "cobraglobals.h"
+#include <GL/glew.h>
 #ifdef COBRA_SDL3
 	#include <SDL3/SDL.h>
 	#include <SDL3/SDL_opengl.h>
@@ -37,7 +38,7 @@
     #include <SDL2/SDL_image.h>
   #endif
 #endif
-#include <GL/glu.h>
+
 #include "cobraglobals.h"
 #include "cobraTexture.h"
 #include "errorlog.h"
@@ -167,9 +168,13 @@ void CobraTexture::bindOpenGL(SDL_Surface* lSurface)
 
 
     // set texture filtering parameters
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+
     //see also https://stackoverflow.com/questions/55949751/how-do-i-get-anisotropic-filtering-extensions-to-work
     if (mUseAnisitropy) {
       GLfloat value, max_anisotropy = 8.0f; // don't exceed this value... --- XXTH why ?
@@ -180,30 +185,40 @@ void CobraTexture::bindOpenGL(SDL_Surface* lSurface)
     }
     //<< anisotropic
 
-#ifdef COBRA_SDL3
-    const SDL_PixelFormatDetails * pixelFormatDetails = SDL_GetPixelFormatDetails(lSurface->format);
-#else
-    const SDL_PixelFormat *pixelFormatDetails = lSurface->format;
-#endif
+    #ifdef COBRA_SDL3
+    SDL_PixelFormatDetails *pixelFormatDetails = SDL_GetPixelFormatDetails(lSurface->format);
+    #else
+    SDL_PixelFormat *pixelFormatDetails = lSurface->format;
+    #endif
+
     // BGR OR RGB =>
-    int lFormat = 0;
-    int lBytes  = 0;
+    int lSourceFormat = 0;
+    int lInternalFormat = 0; // The NEW variable for the OpenGL internal format
 
     if (pixelFormatDetails->Amask) {
-      lBytes = 4;
-      if (pixelFormatDetails->Rmask == 0x000000ff)
-        lFormat = GL_RGBA;
-      else
-        lFormat = GL_BGRA;
+      lInternalFormat = GL_RGBA8; // maybe better use GL_SRGB8_ALPHA8 ?!
+      if (pixelFormatDetails->Rmask == 0x000000ff) {
+        lSourceFormat = GL_RGBA;
+      } else {
+        lSourceFormat = GL_BGRA;
+      }
     } else {
-      lBytes = 3;
-      if (pixelFormatDetails->Rmask == 0x000000ff)
-        lFormat = GL_RGB;
-      else
-        lFormat = GL_BGR;
+      lInternalFormat = GL_RGB8; // Use GL_RGB8 for modern OGL
+      if (pixelFormatDetails->Rmask == 0x000000ff) {
+        lSourceFormat = GL_RGB;
+      } else {
+        lSourceFormat = GL_BGR;
+      }
     }
 
-    gluBuild2DMipmaps(GL_TEXTURE_2D, lBytes,lSurface->w, lSurface->h, lFormat, GL_UNSIGNED_BYTE, lSurface->pixels);
+    // Now pass the correct formats to OpenGL
+    glTexImage2D( GL_TEXTURE_2D, 0, lInternalFormat,        // Parameter 3 (Internal Format): GL_RGBA8/GL_RGB8
+                  lSurface->w,lSurface->h,
+                  0,lSourceFormat,          // Parameter 6 (Source Format): GL_RGBA/GL_BGRA
+                  GL_UNSIGNED_BYTE, lSurface->pixels
+    );
+    // Tell the GPU to generate the rest of the levels instantly
+    glGenerateMipmap(GL_TEXTURE_2D);
 
 
    if (!getHandle())

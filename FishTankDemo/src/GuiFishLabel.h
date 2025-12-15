@@ -41,8 +41,8 @@ public:
 	virtual void Draw() override
 	{
 		Parent::Draw();
-       // mScreen->draw2DStretch(mTexture , mFrame, mX,mY,mLayer,mWidth, mHeight,mRotation,mFlipX,mFlipY);
-        getScreen()->draw2DStretch(mFishTexture ,0, getX(),getY(),getLayer(),getCharHeight(), getCharHeight(), 0,false,false);
+		//FIXME uglyDraw2DStretch
+        getScreen()->uglyDraw2DStretch(mFishTexture ,0, getX(),getY(),getLayer(),getCharHeight(), getCharHeight(), 0,false,false);
 
 	}
 

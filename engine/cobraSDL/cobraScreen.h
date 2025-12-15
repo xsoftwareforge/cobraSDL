@@ -30,6 +30,24 @@
 #include "cobraglobals.h"
 #include "cobraTexture.h"
 
+
+struct DrawParams2D {
+	CobraTexture* image = NULL;
+	Uint32 imgId = 0;
+	float x = 0.0f;
+	float y = 0.0f;
+	float z = 0.0f;
+	Uint32 w = 0;
+	Uint32 h = 0;
+	float rot = 0.0f;
+	bool flipX = false;
+	bool flipY = false;
+	float alpha = 0.1f;
+	bool doBlend = false;
+	Color4f color = {1.0f, 1.0f, 1.0f, 1.0f};
+	float horizontalScrollSpeed = 0.f;
+};
+
 class CobraScreen
 {
 public:
@@ -58,8 +76,17 @@ private:
 
 
 	bool mSDLVideoFailed;
+	bool mShaderFailed;
 	Uint32 mScreenFlags;
 
+	// hackfest
+	GLuint mDefaultShaderProgram;
+	GLuint mVBO, mVAO, mEBO;
+	GLuint mModelLoc, mProjLoc, mTintLoc, mAlphaLoc, mFlipLoc;
+	GLint  mTexOffsetLoc, mTexSizeLoc ;
+	GLint  mTimeLoc = 0;
+
+	float mOrtho[16] = {0.0f}; // C++11 and later
 
 
 public:
@@ -68,7 +95,7 @@ public:
 
 	SDL_Window * getWindow() { return mWindow; }
 
-	bool getVideoFailed() { return mSDLVideoFailed; }
+	bool getVideoFailed() { return mSDLVideoFailed || mShaderFailed; }
 	bool prepareMode(Uint32 lWidth, Uint32 lHeight, bool lFullScreen = false, bool lVsync = true, Uint32 lFsaa = 0);
 	bool init();
 	bool updateWindowSize(Uint32 lWidth, Uint32 lHeight);
@@ -96,8 +123,12 @@ public:
 	bool setScaleScreen() 	const {return mScaleScreen;}
 
 
-	bool draw2DStretch(CobraTexture* img, Uint32 imgId,float x, float y, float z, Uint32 w, Uint32 h, float rot,
-		bool flipX, bool flipY, F32 lAlpha = 0.1f, bool doBlend=false, bool setWhiteColor = true) ;
+	bool loadDefaultShader();
+	bool draw2D(const DrawParams2D& dp);
+
+	//wrapper for draw2D with ugly call ... parameters got added and added over time
+	bool uglyDraw2DStretch(CobraTexture* limg, Uint32 limgId,float lx, float ly, float lz, Uint32 lw, Uint32 lh, float lrot,
+		bool lflipX, bool lflipY, F32 lAlpha = 0.1f, bool ldoBlend=false, Color4f lColor = { 1.0f, 1.0f, 1.0f, 1.0f } ) ;
 		
 };
 

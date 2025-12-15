@@ -27,6 +27,87 @@
 #include <math.h>
 #include <stdarg.h>
 
+
+
+//----------------------------------------------------------------------------
+//  OpenGL Debug
+//----------------------------------------------------------------------------
+// 1. Ensure APIENTRY is defined (standard for OpenGL callbacks)
+// HOWTO:
+//     // Enable it after glewInit()
+//     if (glDebugMessageCallback) {
+//         glEnable(GL_DEBUG_OUTPUT);
+//         glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS); // Ensures error is reported exactly when it happens
+//         glDebugMessageCallback(glDebugOutput, NULL);
+//         glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DONT_CARE, 0, NULL, GL_TRUE);
+//     }
+#ifndef APIENTRY
+#ifdef _WIN32
+#define APIENTRY __stdcall
+#else
+#define APIENTRY
+#endif
+#endif
+
+inline void APIENTRY glDebugOutput(GLenum source, GLenum type, GLuint id, GLenum severity,
+							GLsizei length, const GLchar* message, const void* userParam) {
+	// Ignore non-significant error codes
+	if(id == 131169 || id == 131185 || id == 131218 || id == 131204) return;
+
+	Log( "--------------- [OpenGL Debug Message] ---------------\n");
+	Log( "Message: %s\n", message);
+	Log( "Source: %x | Type: %x | Severity: %x\n", source, type, severity);
+	Log( "------------------------------------------------------\n");
+
+}
+
+
+inline void checkGLError(const char* file, int line) {
+    GLenum err = glGetError();
+    while (err != GL_NO_ERROR) {
+        Log( "[OpenGL Error] %s:%d GL Error Code: %d\n", file, line, err);
+        err = glGetError(); // Clear all errors in the queue
+    }
+}
+//----------------------------------------------------------------------------
+//  Math function for createOrthoMatrix
+//----------------------------------------------------------------------------
+
+
+// Creates a matrix that maps 0-800 pixels to OpenGL space
+inline void createOrthoMatrix(float left, float right, float bottom, float top, float near, float far, float* m) {
+	for(int i = 0; i < 16; i++) m[i] = 0.0f;
+	m[0]  = 2.0f / (right - left);
+	m[5]  = 2.0f / (top - bottom);
+	m[10] = -2.0f / (far - near);
+	m[12] = -(right + left) / (right - left);
+	m[13] = -(top + bottom) / (top - bottom);
+	m[14] = -(far + near) / (far - near);
+	m[15] = 1.0f;
+}
+
+// Handles your rotation and position
+inline void calculateModelMatrix(float x, float y, float z, float angleDeg, float scaleX, float scaleY, float* m) {
+	float rad = angleDeg * 3.14159265f / 180.0f;
+	float s = sinf(rad);
+	float c = cosf(rad);
+
+	for(int i = 0; i < 16; i++) m[i] = 0.0f;
+	// Column 0
+	m[0] = c * scaleX;
+	m[1] = s * scaleX;
+	// Column 1
+	m[4] = -s * scaleY;
+	m[5] = c * scaleY;
+	// Column 2 & 3
+	m[10] = 1.0f;
+	m[12] = x;    // Translation X (in pixels)
+	m[13] = y;    // Translation Y (in pixels)
+	m[14] = z;   // ADDED: Use the Z-coordinate here
+	m[15] = 1.0f;
+}
+
+
 //----------------------------------------------------------------------------
 //  some random number functions.
 //----------------------------------------------------------------------------

@@ -72,9 +72,15 @@ set(OPENGL_TARGETS "")
 if (TARGET OpenGL::GL)
     list(APPEND OPENGL_TARGETS OpenGL::GL)
 endif()
-if (TARGET OpenGL::GLU)
-    list(APPEND OPENGL_TARGETS OpenGL::GLU)
+
+
+find_package(GLEW REQUIRED)
+set(GLEW_TARGETS "")
+if (TARGET OpenGL::GL)
+    list(APPEND GLEW_TARGETS GLEW::GLEW)
 endif()
+
+
 
 add_library(cobraSDL_engine STATIC ${ENGINE_SOURCES})
 target_include_directories(cobraSDL_engine
@@ -91,7 +97,13 @@ endif()
 if (OPENGL_TARGETS)
     target_link_libraries(cobraSDL_engine PUBLIC ${OPENGL_TARGETS})
 endif()
+if (GLEW_TARGETS)
+    target_link_libraries(cobraSDL_engine PUBLIC ${GLEW_TARGETS})
+endif()
+
 target_compile_definitions(cobraSDL_engine PUBLIC ${COBRA_SDL_DEFINE})
+
+target_compile_definitions(cobraSDL_engine PUBLIC $<$<CONFIG:Debug>:COBRA_DEBUG>)
 
 option(BUILD_FISHTANK_DEMO "Build the FishTank demo game" ON)
 if (BUILD_FISHTANK_DEMO)

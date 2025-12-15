@@ -42,7 +42,10 @@ void cobraRenderObject::Draw()
 {
 	if (!getVisible())
 		return;
-	mScreen->draw2DStretch(mTexture , mFrame, mX,mY,mLayer,mWidth, mHeight,mRotation,mFlipX,mFlipY); 
+
+
+	//FIXME uglyDraw2DStretch
+	mScreen->uglyDraw2DStretch(mTexture , mFrame, mX,mY,mLayer,mWidth, mHeight,mRotation,mFlipX,mFlipY);
 }
 
 bool cobraRenderObject::pointCollide(float lX, float lY)

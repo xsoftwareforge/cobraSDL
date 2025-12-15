@@ -42,7 +42,7 @@ protected:
     int mStartChar, mEndChar;
     char  mCaption[256];
     int mCharWidth, mCharHeight;
-    float mR,mG,mB,mA; //colors
+    Color4f mColor;
     FontAlign mAlign;
 
 public:
@@ -55,10 +55,7 @@ public:
     , mEndChar(lEndChar)
     , mCharWidth(16)
     , mCharHeight(32)
-    , mR(1.f)
-    , mG(1.f)
-    , mB(1.f)
-    , mA(1.f)
+    , mColor({1.f,1.f,1.f,1.f})
     , mAlign(FontAlign_Left)
     { }
 
@@ -76,25 +73,22 @@ public:
     int getCharWidth() { return mCharWidth;}
 
 
-    void setColor( float r, float g, float b, float a)
+    void setColor( Color4f lColor)
     {
-        mR = r;
-        mG = g;
-        mB = b;
-        mA = a;
+        mColor = lColor;
     }
 
     void set(
         const char* lCaption,
         int x, int y,
         int charW, int charH,
-        float r = 1.f, float g=1.f, float b=1.f, float a=1.f
+        Color4f lColor = {1.f,1.f,1.f,1.f}
     )
     {
         setCaption(lCaption);
         setPos(x,y);
         setCharSize(charW, charH);
-        setColor(r,g,b,a);
+        setColor(lColor);
     }
 
 

@@ -89,7 +89,7 @@ bool CobraMain::Initialize()
 	mScreen = new CobraScreen();
 	if(mScreen->getVideoFailed())
 	{
-		Log("Failed to init  Video / Audio \n");
+		Log("Failed to init  Video / Audio  or Shader \n");
 		return false;
 	}
 	Log("Setup Screen: Resolution:%d x %d, FullScreen: %d\n"
@@ -222,6 +222,11 @@ void CobraMain::Draw() {
     /* layers ... init */ 
 	glEnable(GL_DEPTH_TEST);   
 	glDepthFunc(GL_LEQUAL);
+
+	// Inside your main render loop, before drawing anything:
+	glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
+	// ADD GL_DEPTH_BUFFER_BIT TO THE CLEAR COMMAND:
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 	std::vector<CobraBaseObject *>::iterator curObj;
 	for ( curObj = mQueueObjects.begin(); curObj != mQueueObjects.end(); ++curObj)

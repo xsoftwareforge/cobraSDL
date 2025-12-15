@@ -55,7 +55,7 @@ public:
                 lbl->setCharSize(64, 64);
                 int x = mBoardLeft + col * mCellSize + (mCellSize / 2) - 20;
                 int y = mBoardTop + row * mCellSize + (mCellSize / 2) - 32;
-                lbl->set(" ", x, y, 64, 64, 1.f, 1.f, 1.f, 1.f);
+                lbl->set(" ", x, y, 64, 64);
                 lbl->setLayer(0.1f);
                 queueObject(lbl);
                 mCellLabels[idx++] = lbl;
@@ -67,14 +67,14 @@ public:
 
         mStatusLabel = new cobraBitmapFont(mFontTex, getScreen());
         //mStatusLabel->set("Player X turn", 10, 10, 26, 32, 0.9f, 0.9f, 1.f, 1.f);
-        mStatusLabel->set("Player X turn", getScreen()->getCenterX(), mBoardTop - 50, 26, 32, 0.9f, 0.9f, 1.f, 1.f);
+        mStatusLabel->set("Player X turn", getScreen()->getCenterX(), mBoardTop - 50, 26, 32, { 0.9f, 0.9f, 1.f, 1.f} );
         mStatusLabel->setAlign(FontAlign_Center);
         mStatusLabel->setLayer(0.05f);
         queueObject(mStatusLabel);
 
         mHintLabel = new cobraBitmapFont(mFontTex, getScreen());
         mHintLabel->set("Click cells to play. Press R to reset.", getScreen()->getCenterX() , mBoardTop + mBoardSize + 30,
-                        18, 24, 0.8f, 0.8f, 0.8f, 1.f);
+                        18, 24, { 0.8f, 0.8f, 0.8f, 1.f } );
         mHintLabel->setAlign(FontAlign_Center);
         mHintLabel->setLayer(0.05f);
         queueObject(mHintLabel);
@@ -132,15 +132,16 @@ public:
         for (int i = 0; i < 9; i++) {
             const char* text = " ";
             float r = 0.8f, g = 0.8f, b = 0.8f;
+            Color4f lColor = { 0.8f, 0.8f, 0.8f, 1.f};
             if (mBoard[i] == PlayerX) {
                 text = "X";
-                r = 0.1f; g = 0.7f; b = 1.f;
+                lColor.r = 0.1f; lColor.g = 0.7f; lColor.b = 1.f;
             } else if (mBoard[i] == PlayerO) {
                 text = "O";
-                r = 1.f; g = 0.4f; b = 0.2f;
+                lColor.r = 1.f; lColor.g = 0.4f; lColor.b = 0.2f;
             }
             mCellLabels[i]->set(text, mCellLabels[i]->getX(), mCellLabels[i]->getY(),
-                                 64, 64, r, g, b, 1.f);
+                                 64, 64, lColor);
         }
     }
 
@@ -325,14 +326,15 @@ public:
         //     getScreen()->getCenterY(), getScreen()->getWidth(), getScreen()->getHeight());
 
         if (mBackgroundTex && getScreen()) {
-            getScreen()->draw2DStretch(
+            //FIXME uglyDraw2DStretch
+            getScreen()->uglyDraw2DStretch(
                 mBackgroundTex, 0,
                 getScreen()->getCenterX(),
                 getScreen()->getCenterY(),
                 0.95f,
                 getScreen()->getWidth(),
                 getScreen()->getHeight(),
-                0.f, false, false, 0.0f, false, true);
+                0.f, false, false, 0.0f, false);
         }
     }
 };

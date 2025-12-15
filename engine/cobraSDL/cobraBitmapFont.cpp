@@ -27,6 +27,7 @@
 	#include <SDL2/SDL.h>
 #endif
 #include <stdio.h>
+#include "errorlog.h"
 
 void cobraBitmapFont::setCaption(const char *szFormat, ...)
 {
@@ -53,17 +54,23 @@ void cobraBitmapFont::Draw()
         x -= lTextWidth;
     }
 
+    DrawParams2D dp; // Creates the object
+    dp.image = getTexture();
+    dp.imgId = 0;
+    dp.x = x;
+    dp.y = y;
+    dp.z = getLayer();
+    dp.w = mCharWidth;
+    dp.h = mCharHeight;
+    dp.doBlend = true;
+    dp.color = mColor;
+
 
     for (size_t i = 0; i < lTextlen; i++)
     {
-        glColor4f( mR,mG,mB,mA); //FIXME old openGL !!
-        getScreen()->draw2DStretch(
-            getTexture() ,
-            char(mCaption[i])-mStartChar,
-            x, y,
-            getLayer(),
-            mCharWidth , mCharHeight,
-            0, false, false, 0.1f, true, false);
+        dp.x = x;
+        dp.imgId =  char(mCaption[i])-mStartChar;
+        getScreen()->draw2D(dp);
         x += mCharWidth;
     }
 }

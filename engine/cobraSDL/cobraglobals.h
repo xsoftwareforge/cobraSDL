@@ -90,4 +90,17 @@ typedef char           UTF8;        ///< Compiler independent 8  bit Unicode enc
 typedef unsigned short UTF16;       ///< Compiler independent 16 bit Unicode encoded character
 typedef unsigned int   UTF32;       ///< Compiler independent 32 bit Unicode encoded character
 
+
+//------------------------------------------------------------------------------
+//------------------------------------- EnhancedTypes
+typedef struct {
+    float position[3]; // X, Y, Z
+    float texCoord[2]; // U, V
+} Vertex;
+
+typedef struct {
+    float r,g,b,a;
+} Color4f;
+
+
 #endif //_COBRAGLOBALS_H_
