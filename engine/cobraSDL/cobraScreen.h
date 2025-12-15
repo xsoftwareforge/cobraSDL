@@ -73,6 +73,7 @@ private:
 	float mScaleX, mScaleY;
 	const char* mCaption;
 	Uint32  mFsaa;
+	Vector2i mMinWindowSize;
 
 
 	bool mSDLVideoFailed;

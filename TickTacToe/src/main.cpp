@@ -351,6 +351,7 @@ int main(int argc, char** argv)
     game->mSettings.Vsync = true;
     game->mSettings.minDt = 16;
     game->mSettings.Fsaa = 0;
+    game->mSettings.minWindowSize = { 300, 200 };
     game->Execute();
     SAFE_DELETE(game);
     return 0;

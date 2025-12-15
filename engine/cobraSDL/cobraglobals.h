@@ -123,24 +123,24 @@ typedef struct
 }
 S_AppStatus;
 
-typedef struct
+struct S_Settings
 {
-    U32 ScreenWidth;
-    U32	ScreenHeight;
-    bool FullScreen;
-    bool Vsync;
-    bool ScaleScreen;
-    U32 Fsaa;
-
-    U32 minDt;
-
+    U32 ScreenWidth  = 800;
+    U32	ScreenHeight = 600;
+    bool FullScreen  = false;
+    bool Vsync       = true;
+    bool ScaleScreen = true;
+    U32 Fsaa         = 0;
+    U32 minDt        = 16;
+    Vector2i minWindowSize = { 320, 200 };
     const char* Caption;
     const char* Version;
     const char* IconFilename;
     const char* CursorFilename;
-    int cursorHotSpotX, cursorHotSpotY;
+    int cursorHotSpotX = 0;
+    int cursorHotSpotY = 0;
 
-} S_Settings;
+} ;
 
 
 #endif //_COBRAGLOBALS_H_

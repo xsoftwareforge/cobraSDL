@@ -69,6 +69,7 @@
 	    mCaption 	 = "cobraSDL";
 		mScaleX 	 = 1.f;
 		mScaleY		 = 1.f;
+		mMinWindowSize = { 320, 200 };
 
 
  	    mScreenFlags = SDL_WINDOW_OPENGL;
@@ -169,8 +170,10 @@
 		mFullScreen	 = lSettings.FullScreen;
 		setVSync(lSettings.Vsync);
 		mFsaa		 = lSettings.Fsaa;
+		mMinWindowSize = lSettings.minWindowSize;
 
 		SDL_SetWindowSize(mWindow,getWidth(),getHeight());
+		SDL_SetWindowMinimumSize(mWindow, mMinWindowSize.x, mMinWindowSize.y);
 
 		return true;
 	}
@@ -199,8 +202,6 @@
 			 return false;
 		}
 
-		//FIXME should be a parameter and a Vector2i
-		SDL_SetWindowMinimumSize(mWindow, 320, 240);
 
 		  mGL_Context = SDL_GL_CreateContext(mWindow);
 
