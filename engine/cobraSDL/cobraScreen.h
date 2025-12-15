@@ -127,8 +127,21 @@ public:
 	bool draw2D(const DrawParams2D& dp);
 
 	//wrapper for draw2D with ugly call ... parameters got added and added over time
-	bool uglyDraw2DStretch(CobraTexture* limg, Uint32 limgId,float lx, float ly, float lz, Uint32 lw, Uint32 lh, float lrot,
-		bool lflipX, bool lflipY, F32 lAlpha = 0.1f, bool ldoBlend=false, Color4f lColor = { 1.0f, 1.0f, 1.0f, 1.0f } ) ;
+	bool uglyDraw2DStretch(
+		CobraTexture* limg,
+		const Uint32& limgId,
+		const float& lx,
+		const float& ly,
+		const float& lz,
+		const Uint32& lw,
+		const Uint32& lh,
+		const float& lrot,
+		const bool& lflipX,
+		const bool& lflipY,
+		const F32& lAlpha = 0.1f,
+		const bool& ldoBlend=false,
+		const Color4f& lColor = { 1.0f, 1.0f, 1.0f, 1.0f }
+	) ;
 		
 };
 

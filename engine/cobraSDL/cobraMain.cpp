@@ -46,7 +46,7 @@ CobraMain::CobraMain() {
 	mSettings.ScaleScreen  = true;
 
 	mSettings.Caption        = "Cobra";
-	mSettings.Version        = "0.251213";
+	mSettings.Version        = "0.251215";
 	mSettings.IconFilename   = NULL;
 	mSettings.CursorFilename = NULL;
 	mSettings.cursorHotSpotX = 0;

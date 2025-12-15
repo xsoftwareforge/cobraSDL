@@ -30,8 +30,6 @@
 	#include <SDL2/SDL_opengl.h>
 #endif
 
-//XXTH_MODERN #include <GL/glu.h>
-
 #include "cobraScreen.h"
 #include "errorlog.h"
 #include "misc.h"
@@ -49,11 +47,11 @@
 	//Con/Destructor
 	CobraScreen::CobraScreen(VideoMode lVM) 
 	{
-#ifdef COBRA_SDL3
+		#ifdef COBRA_SDL3
 		if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
-#else
+		#else
 		if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) {
-#endif
+		#endif
 			mSDLVideoFailed = true;
 			return;
 		}
@@ -99,11 +97,11 @@
 	CobraScreen::~CobraScreen()
 	{
 		if (mGL_Context) {
-#ifdef COBRA_SDL3
+			#ifdef COBRA_SDL3
 			SDL_GL_DestroyContext(mGL_Context);
-#else
+			#else
 			SDL_GL_DeleteContext(mGL_Context);
-#endif
+			#endif
 			mGL_Context = NULL;
 		}
 
@@ -129,19 +127,19 @@
 	{
 		Uint32 windowFlags = SDL_GetWindowFlags(mWindow);
 		bool isFullscreen =
-#ifdef COBRA_SDL3
+		#ifdef COBRA_SDL3
 			(windowFlags & SDL_WINDOW_FULLSCREEN) != 0;
-#else
+		#else
 			(windowFlags & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_FULLSCREEN_DESKTOP)) != 0;
-#endif
+		#endif
 		bool targetFullscreen = !isFullscreen;
 
-#ifdef COBRA_SDL3
+		#ifdef COBRA_SDL3
 		bool lResultBool = SDL_SetWindowFullscreen(mWindow, targetFullscreen);
-#else //SDL2
+		#else //SDL2
 		Uint32 mode = targetFullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
 		bool lResultBool = (SDL_SetWindowFullscreen(mWindow, mode) == 0);
-#endif
+		#endif
 
 		if (!lResultBool)
 		{
@@ -171,24 +169,21 @@
 	//-------------------------------------------------------------------------------
 	bool CobraScreen::init()
 	{
+		Uint32 sdlflags = mScreenFlags;
+		if (mFullScreen) {
+		#ifdef COBRA_SDL3
+			sdlflags |= SDL_WINDOW_FULLSCREEN;
+		#else
+			sdlflags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+		#endif
+		}
 
 
-	Uint32 sdlflags = mScreenFlags;
-	if (mFullScreen) {
-#ifdef COBRA_SDL3
-		sdlflags |= SDL_WINDOW_FULLSCREEN;
-#else
-		sdlflags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
-#endif
-	}
-
-
-#ifdef COBRA_SDL3
+		#ifdef COBRA_SDL3
  		 mWindow = SDL_CreateWindow(mCaption,  getWidth(), getHeight(), sdlflags );
-#else
+		#else
 		 mWindow = SDL_CreateWindow(mCaption, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, getWidth(), getHeight(), sdlflags );
-#endif
-
+		#endif
 
 		 if (!mWindow)
 		 {
@@ -211,20 +206,20 @@
 		glewExperimental = GL_TRUE;
 		glewInit();
 
-#ifdef COBRA_DEBUG
-	// catch OpenGL Errors - Enable it after glewInit()
-	#define GL_CHECK_ERROR() checkGLError(__FILE__, __LINE__)
-	if (glDebugMessageCallback) {
-		glEnable(GL_DEBUG_OUTPUT);
-		glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS); // Ensures error is reported exactly when it happens
-		glDebugMessageCallback(glDebugOutput, NULL);
-		glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DONT_CARE, 0, NULL, GL_TRUE);
-		Log("Debug Mode: OpenGL Error Logging Enabled\n");
-	}
-#else
-	#define GL_CHECK_ERROR()
-	printf("Release Mode: Performance Optimized\n");
-#endif
+		#ifdef COBRA_DEBUG
+			// catch OpenGL Errors - Enable it after glewInit()
+			#define GL_CHECK_ERROR() checkGLError(__FILE__, __LINE__)
+			if (glDebugMessageCallback) {
+				glEnable(GL_DEBUG_OUTPUT);
+				glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS); // Ensures error is reported exactly when it happens
+				glDebugMessageCallback(glDebugOutput, NULL);
+				glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DONT_CARE, 0, NULL, GL_TRUE);
+				Log("Debug Mode: OpenGL Error Logging Enabled\n");
+			}
+		#else
+			#define GL_CHECK_ERROR()
+			printf("Release Mode: Performance Optimized\n");
+		#endif
 
 
 		//************ DEFAULT VM_OPENGL2D ********
@@ -239,48 +234,9 @@
 			glHint(GL_LINE_SMOOTH_HINT, GL_NICEST);
 
 
-			//XXTH_MODERN
-			// // Enable blending
-			// glEnable(GL_BLEND);
-			// // "Normal" blending
-			// glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-			// // Enable line/point smoothing.
-			// glEnable(GL_LINE_SMOOTH);
-			// glHint(GL_LINE_SMOOTH_HINT, GL_NICEST);
-			// glEnable(GL_POINT_SMOOTH);
-			// glHint(GL_POINT_SMOOTH_HINT, GL_NICEST);
-			// // Enable textures
-			// glEnable(GL_TEXTURE_2D);
-			// // Set the viewport to top-left corner
-			// glViewport(0,0, getWidth(), getHeight());
-			// // Reset the projection matrix
-			// glMatrixMode(GL_PROJECTION);
-			// glLoadIdentity();
-			// // Set up orthographic view (no depth)
-			// glOrtho(0.0, getWidth(), getHeight(),0.0, -1.0, 1.0);
-			// // Reset modelview matrix
-			// glMatrixMode(GL_MODELVIEW);
-			// glLoadIdentity();
-
 		} else if (mScreenMode == VM_OPENGL) {
 
 			Log("Error ScreenMode VM_OPENGL (%d) not implemented ! ", mScreenMode);
-			// XXTH_MODERN
-			// glShadeModel(GL_SMOOTH);							// Enable Smooth Shading
-			// glClearColor(0.0f,0.0f,0.0f,0.0f);					// Black Background
-			// glClearDepth(1.0f);									// Depth Buffer Setup
-			// glDisable(GL_DEPTH_TEST);							// Disable Depth Testing
-			// glEnable(GL_BLEND);									// Enable Blending
-			// glBlendFunc(GL_SRC_ALPHA,GL_ONE);					// Type Of Blending To Perform
-			// glHint(GL_PERSPECTIVE_CORRECTION_HINT,GL_NICEST);	// Really Nice Perspective Calculations
-			// glHint(GL_POINT_SMOOTH_HINT,GL_NICEST);				// Really Nice Point Smoothing
-			// glViewport(0,0,getWidth(), getHeight());						// Reset The Current Viewport
-			// glMatrixMode(GL_PROJECTION);						// Select The Projection Matrix
-			// glLoadIdentity();									// Reset The Projection Matrix
-			// // Calculate The Aspect Ratio Of The Window
-			// gluPerspective(45.0f,(GLfloat)getWidth()/(GLfloat)getHeight(),0.1f,200.0f);
-			// glMatrixMode(GL_MODELVIEW);							// Select The Modelview Matrix
-			// glLoadIdentity();									// Reset The Modelview Matrix
 
 		} else {
 			Log("Error ScreenMode %d not implemented ! ", mScreenMode);
@@ -299,13 +255,14 @@
 			mShaderFailed = false;
 		}
 
+		// Set the projection once (or when window resizes)
+		createOrthoMatrix(0.0f, getWidth(), getHeight(), 0.0f, -100.0f, 100.0f, mOrtho);
 
 		return true;
 	}
 	//-------------------------------------------------------------------------------
 	bool CobraScreen::updateWindowSize(Uint32 lWidth, Uint32 lHeight)
 	{
-
 		//************ DEFAULT VM_OPENGL2D ********
 		if (mScreenMode == VM_OPENGL2D) {
 			// Set the viewport to top-left corner
@@ -318,47 +275,11 @@
 			mScaleX = (float)lWidth / (float)getWidth();
 			mScaleY = (float)lHeight / (float)getHeight();
 
+			//update
 			createOrthoMatrix(0.0f, getWidth(), getHeight(), 0.0f, -100.0f, 100.0f, mOrtho);
 
-			//XXTH_MODERN
-			// // Reset the projection matrix
-			// glMatrixMode(GL_PROJECTION);
-			// glLoadIdentity();
-   //
-			// //scaled screen since 2024-11-16
-			// if (mScaleScreen) {
-			// 	glOrtho(0.0, getWidth(), getHeight(),0.0, -1.0, 1.0);
-   //
-			// } else {
-			// 	// Set up orthographic view (no depth)
-			// 	glOrtho(0.0, getWidth(), getHeight(),0.0, -1.0, 1.0);
-			// }
-   //
-   //
-   //
-			// Log("updateWindowSize baseSize:(%d, %d) windowSize:(%d, %d) scale allowed: %d scaleX:%5.3f, scaleY=%5.3f\n",
-			// 		getWidth(), getHeight(), lWidth, lHeight
-			// 		, mScaleScreen, mScaleX, mScaleY);
-   //
-			// // Reset modelview matrix
-			// glMatrixMode(GL_MODELVIEW);
-			// glLoadIdentity();
-
-
-
 		} else if (mScreenMode == VM_OPENGL) {
-
-			// glViewport(0,0,getWidth(), getHeight());						// Reset The Current Viewport
-   //
-			// glMatrixMode(GL_PROJECTION);						// Select The Projection Matrix
-			// glLoadIdentity();									// Reset The Projection Matrix
-   //
-			// // Calculate The Aspect Ratio Of The Window
-			// gluPerspective(45.0f,(GLfloat)getWidth()/(GLfloat)getHeight(),0.1f,200.0f);
-   //
-			// glMatrixMode(GL_MODELVIEW);							// Select The Modelview Matrix
-			// glLoadIdentity();									// Reset The Modelview Matrix
-
+			// not implemented
 		}
 		return true;
 
@@ -402,20 +323,20 @@
 		{
 			Log("Icon width must be a multiple of 8\n" );
 			//SDL2 SDL_FreeSurface(Icon);
-#ifdef COBRA_SDL3
+			#ifdef COBRA_SDL3
 			SDL_DestroySurface(Icon);
-#else
+			#else
 			SDL_FreeSurface(Icon);
-#endif
+			#endif
 
 			return false;
 		}
 
-#ifdef COBRA_SDL3
+		#ifdef COBRA_SDL3
 		SDL_SetSurfaceColorKey(Icon, true, *((Uint8 *)Icon->pixels));
-#else
+		#else
 		SDL_SetColorKey(Icon, SDL_TRUE, *((Uint8 *)Icon->pixels));
-#endif
+		#endif
 
 		SDL_SetWindowIcon(mWindow, Icon);
 
@@ -444,12 +365,12 @@
 			Log("failed to create cursor: %s\n", SDL_GetError() );
 			return false;
 		}
-#ifdef COBRA_SDL3
+		#ifdef COBRA_SDL3
 		return SDL_SetCursor(cursor);
-#else
+		#else
 		SDL_SetCursor(cursor);
 		return true;
-#endif
+		#endif
 	}
 //-------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------
@@ -565,11 +486,9 @@ bool CobraScreen::loadDefaultShader()
 
 
 	unsigned int indices[] = {
-		0, 1, 3, // Erstes Dreieck
-		1, 2, 3  // Zweites Dreieck
+		0, 1, 3,
+		1, 2, 3
 	};
-
-
 
 	// GLuint VBO, VAO, EBO;
 	glGenVertexArrays(1, &mVAO);
@@ -591,16 +510,24 @@ bool CobraScreen::loadDefaultShader()
 	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
 	glEnableVertexAttribArray(1);
 
-
-	// Set the projection once (or when window resizes)
-
-	createOrthoMatrix(0.0f, getWidth(), getHeight(), 0.0f, -100.0f, 100.0f, mOrtho);
-
 	return true;
 }
 //-------------------------------------------------------------------------------
-bool CobraScreen::uglyDraw2DStretch(CobraTexture* limg, Uint32 limgId,float lx, float ly, float lz, Uint32 lw, Uint32 lh, float lrot,
-									bool lflipX, bool lflipY, F32 lAlpha, bool ldoBlend, Color4f lColor  )
+bool CobraScreen::uglyDraw2DStretch (
+		CobraTexture* limg,
+		const Uint32& limgId,
+		const float& lx,
+		const float& ly,
+		const float& lz,
+		const Uint32& lw,
+		const Uint32& lh,
+		const float& lrot,
+		const bool& lflipX,
+		const bool& lflipY,
+		const F32& lAlpha,  	// = 0.1f,
+		const bool& ldoBlend ,  //=false,
+		const Color4f& lColor   //= { 1.0f, 1.0f, 1.0f, 1.0f }
+	)
 {
 	DrawParams2D dp; // Creates the object
 	dp.image = limg;
