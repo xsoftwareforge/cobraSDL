@@ -333,7 +333,8 @@ void DemoGame::Deinitialize() {
 
 }
 //--------------------------------------------------------------------------------------
-void DemoGame::Update(Uint32 dt) {
+void DemoGame::Update(const Uint32& dt)
+{
 
 	static float lSpawnTimer = 0;
 	lSpawnTimer += (float)dt / 3000;

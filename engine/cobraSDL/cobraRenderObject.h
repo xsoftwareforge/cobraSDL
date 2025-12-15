@@ -95,26 +95,26 @@ public:
 	int   getAnimationDelay()  { return mAnimationDelay; }
 
  
-	void setX(float x) { this->mX = x; }
-	void setY(float y) { this->mY = y; }
-	void setWidth(int w) { mWidth = w; }
-	void setHeight(int h) { mHeight = h; }
-	void setPos(float x, float y) { mX = x; mY = y; }
-	void setRotation(float rotation) { this->mRotation = rotation; }
-	void setLayer(float layer) { this->mLayer = layer; }
-	void setSpeed(float speed) { this->mSpeed = speed; }
-	void setDirX(float dirX) { this->mDirX = dirX; }
-	void setDirY(float dirY) { this->mDirY = dirY; }
+	void setX(const float& x) { this->mX = x; }
+	void setY(const float& y) { this->mY = y; }
+	void setWidth(const int& w) { mWidth = w; }
+	void setHeight(const int& h) { mHeight = h; }
+	void setPos(const float& x, const float& y) { mX = x; mY = y; }
+	void setRotation(const float& rotation) { this->mRotation = rotation; }
+	void setLayer(const float& layer) { this->mLayer = layer; }
+	void setSpeed(const float& speed) { this->mSpeed = speed; }
+	void setDirX(const float& dirX) { this->mDirX = dirX; }
+	void setDirY(const float& dirY) { this->mDirY = dirY; }
 	void setFlipX(bool flipX) { this->mFlipX = flipX; }
 	void setFlipY(bool flipY) { this->mFlipY = flipY; }
-	void setFramesStart(int framesStart)  { mFramesStart = framesStart; }
-	void setFramesEnd( int framesEnd)  { mFramesEnd = framesEnd; }
+	void setFramesStart(const int& framesStart)  { mFramesStart = framesStart; }
+	void setFramesEnd( const int& framesEnd)  { mFramesEnd = framesEnd; }
 	void setAnimationDelay( int animationDelay)  { mAnimationDelay = animationDelay; }
 	void setTexture( CobraTexture* texture)  { mTexture = texture; }
 
-	bool pointCollide(float lX, float lY);
+	bool pointCollide(const float& lX, const float& lY);
 
-	virtual void Update(Uint32 dt) override;
+	virtual void Update(const Uint32& dt) override;
 	virtual void Draw() override;
 
 };//class renderObject

@@ -23,7 +23,7 @@
 #include "cobraRenderObject.h"
 
 //--------------------------------------------------------------------------------------
-void cobraRenderObject::Update(Uint32 dt)
+void cobraRenderObject::Update(const Uint32& dt)
 {
 
 	if (mFramesEnd - mFramesStart > 0){
@@ -48,7 +48,7 @@ void cobraRenderObject::Draw()
 	mScreen->uglyDraw2DStretch(mTexture , mFrame, mX,mY,mLayer,mWidth, mHeight,mRotation,mFlipX,mFlipY);
 }
 
-bool cobraRenderObject::pointCollide(float lX, float lY)
+bool cobraRenderObject::pointCollide(const float& lX, const float& lY)
 {
 	float halfWidth = (float)getWidth() / 2.f;
 	float halfHeight = (float) getHeight() / 2.f;

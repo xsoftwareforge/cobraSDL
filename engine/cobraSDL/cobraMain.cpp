@@ -211,7 +211,7 @@ bool CobraMain::toggleFullScreen()
   return result;
 }
 //--------------------------------------------------------------------------------------
-void CobraMain::Update(Uint32 dt)
+void CobraMain::Update(const Uint32& dt)
 {
 	for (U32 i = 0; i < mQueueObjects.size(); )
 	{

@@ -24,10 +24,8 @@
 #include <GL/glew.h>
 #ifdef COBRA_SDL3
 	#include <SDL3/SDL.h>
-	#include <SDL3/SDL_opengl.h>
 #else
 	#include <SDL2/SDL.h>
-	#include <SDL2/SDL_opengl.h>
 #endif
 
 #include "cobraScreen.h"
@@ -394,11 +392,11 @@ const char* fragmentShaderSource = "#version 330 core\n"
 "out vec4 FragColor;\n"
 "in vec2 TexCoord;\n"
 "uniform sampler2D ourTexture;\n"
-"uniform vec4 uTint = vec4(1.0, 1.0, 1.0, 1.0);\n"
+"uniform vec4 uTint = vec4(1.0);\n"
 "uniform float uAlphaThreshold = 0.0;\n"
 "uniform vec2 uTexOffset;\n"
 "uniform vec2 uTexSize;\n"
-"uniform vec2 uFlip;\n"
+"uniform vec2 uFlip = vec2(0.0);\n"
 "uniform float uTime = 0.0;\n"
 "void main() {\n"
 "	 vec2 finalUV = uTexOffset + (TexCoord * uTexSize);\n"
