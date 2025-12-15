@@ -99,7 +99,7 @@ bool CobraMain::Initialize()
 	if (!mScreen->init())
 		return false;
 
-	if(!mScreen->prepareMode(mSettings.ScreenWidth,mSettings.ScreenHeight, mSettings.FullScreen, mSettings.Vsync, mSettings.Fsaa))
+	if (!mScreen->prepareMode(mSettings))
 	{
 		Log("Failed to prepareMode(%d,%d,%d,%d,%d)\n",mSettings.ScreenWidth,mSettings.ScreenHeight, mSettings.FullScreen, mSettings.Vsync,mSettings.Fsaa);
 		return false;

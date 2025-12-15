@@ -96,7 +96,7 @@ public:
 	SDL_Window * getWindow() { return mWindow; }
 
 	bool getVideoFailed() { return mSDLVideoFailed || mShaderFailed; }
-	bool prepareMode(Uint32 lWidth, Uint32 lHeight, bool lFullScreen = false, bool lVsync = true, Uint32 lFsaa = 0);
+	bool prepareMode(const S_Settings& lSettings );
 	bool init();
 	bool updateWindowSize(Uint32 lWidth, Uint32 lHeight);
 	bool setCaption(const char* lCaption);
@@ -115,6 +115,7 @@ public:
 
 	bool getFullScreen() const { return mFullScreen; }
 	bool getVsync()		 const { return mVsync; }
+	void setVSync(const bool& lEnabled);
 	Uint32  getFsaa()		 const { return mFsaa; }
 
     bool toggleFullScreen();

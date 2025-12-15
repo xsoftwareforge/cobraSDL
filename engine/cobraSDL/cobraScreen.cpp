@@ -56,15 +56,13 @@
 			return;
 		}
 		mSDLVideoFailed = false;
-		// mScreen		 = NULL;
-		// mVideo		 = NULL;
 		mWindow		 = NULL;
 	    mScreenMode  = lVM;
 		setWidth(1152);
 		setHeight(648);
 	    mColor_depth = 32;
 	    mFullScreen	 = false;
-		mVsync		 = true;  // XXTH not used anymore - use minDT!
+		mVsync		 = true;  // better use minDT!
 		mScaleScreen = true; // Scale the screen when resized
 	    mFsaa		 = 0;    // XXTH not used anymore
 
@@ -90,8 +88,6 @@
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, lGL_Context);
 		SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 		SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
-
-
 	}
 
 	CobraScreen::~CobraScreen()
@@ -152,17 +148,29 @@
 		return true;
 	}
 	//-------------------------------------------------------------------------------
-	bool CobraScreen::prepareMode(Uint32 lWidth, Uint32 lHeight, bool lFullScreen, bool lVsync, Uint32 lFsaa)
+	void CobraScreen::setVSync(const bool& lEnabled)
+	{
+		mVsync = lEnabled;
+		if (!mVsync) {
+			SDL_GL_SetSwapInterval(0);
+			Log("Vertical sync is disabled.");
+		} else {
+			Log("Vertical sync is enabled.");
+		}
+	}
+	//-------------------------------------------------------------------------------
+	bool  CobraScreen::prepareMode(const S_Settings& lSettings )
 	{
 
-		setWidth(lWidth);
-		setHeight(lHeight);
+		// if(!mScreen->prepareMode(mSettings.ScreenWidth,mSettings.ScreenHeight, mSettings.FullScreen, mSettings.Vsync, mSettings.Fsaa))
+		setWidth(lSettings.ScreenWidth);
+		setHeight(lSettings.ScreenHeight);
 	    mColor_depth = 32;
-		mFullScreen	 = lFullScreen;
-		mVsync		 = lVsync;
-		mFsaa		 = lFsaa;
+		mFullScreen	 = lSettings.FullScreen;
+		setVSync(lSettings.Vsync);
+		mFsaa		 = lSettings.Fsaa;
 
-		SDL_SetWindowSize(mWindow,lWidth,lHeight);
+		SDL_SetWindowSize(mWindow,getWidth(),getHeight());
 
 		return true;
 	}
@@ -191,9 +199,8 @@
 			 return false;
 		}
 
-		//2025-10-29
+		//FIXME should be a parameter and a Vector2i
 		SDL_SetWindowMinimumSize(mWindow, 320, 240);
-
 
 		  mGL_Context = SDL_GL_CreateContext(mWindow);
 
@@ -243,10 +250,6 @@
 		}
 
 
-		// mhh dont have SDL_Renderer SDL_SetRenderVSync()
-		 if (!mVsync)
-			SDL_GL_SetSwapInterval(0);
-
 		if (!loadDefaultShader())
 		{
 			mShaderFailed = true; // handled with getVideoFailed
@@ -278,7 +281,7 @@
 			//update
 			createOrthoMatrix(0.0f, getWidth(), getHeight(), 0.0f, -100.0f, 100.0f, mOrtho);
 
-		} else if (mScreenMode == VM_OPENGL) {
+		} else /*if (mScreenMode == VM_OPENGL)*/ {
 			// not implemented
 		}
 		return true;
@@ -310,7 +313,6 @@
 			return false;
 		}
 
-
 		SDL_Surface *Icon;
 
 		if( (Icon = SDL_LoadBMP(lFilename)) == NULL)
@@ -322,7 +324,6 @@
 		if( (Icon->w%8) != 0)
 		{
 			Log("Icon width must be a multiple of 8\n" );
-			//SDL2 SDL_FreeSurface(Icon);
 			#ifdef COBRA_SDL3
 			SDL_DestroySurface(Icon);
 			#else
@@ -341,7 +342,6 @@
 		SDL_SetWindowIcon(mWindow, Icon);
 
 		return true;
-
 	}
 
 	//-------------------------------------------------------------------------------
@@ -381,8 +381,8 @@ const char* vertexShaderSource = "#version 330 core\n"
 "layout (location = 0) in vec3 aPos;\n"
 "layout (location = 1) in vec2 aTexCoord;\n"
 "out vec2 TexCoord;\n"
-"uniform mat4 model = mat4(1.0);\n"      // Die Transformation des Objekts
-"uniform mat4 projection = mat4(1.0);\n" // Die Matrix
+"uniform mat4 model = mat4(1.0);\n"
+"uniform mat4 projection = mat4(1.0);\n"
 "void main() {\n"
 "   gl_Position = projection * model * vec4(aPos, 1.0);\n"
 "   TexCoord = aTexCoord;\n"
@@ -449,7 +449,6 @@ bool CobraScreen::loadDefaultShader()
 	GLint success;
 	GLchar infoLog[512];
 
-	// Status abfragen
 	glGetProgramiv(mDefaultShaderProgram, GL_LINK_STATUS, &success);
 
 	if (!success) {
@@ -554,10 +553,10 @@ bool CobraScreen::draw2D(const DrawParams2D& dp)
 		//Log("invalid image or image handle!\n");
 		return false;
 	}
-
+	// FIXME move this to main render loop and close the program again
 	glUseProgram(mDefaultShaderProgram);
 
-    // update the projection
+    //FIXME main render loop  update the projection
 	glUniformMatrix4fv(mProjLoc, 1, GL_FALSE, mOrtho);
 
 	// update the model
@@ -582,8 +581,6 @@ bool CobraScreen::draw2D(const DrawParams2D& dp)
 
 	glDisable(GL_CULL_FACE); // Safety first!
 
-
-	// doBlend disabled --- under investigation
 	if ( dp.doBlend )
 	{
 		glEnable(GL_BLEND);
@@ -596,7 +593,7 @@ bool CobraScreen::draw2D(const DrawParams2D& dp)
 		glUniform1f(mAlphaLoc, dp.alpha);
 	}
 
-
+	// FIXME this should be done once in CobraTexture !!!
     int aCols = dp.image->getCols();
 	int aRows = dp.image->getRows();
 
@@ -610,18 +607,14 @@ bool CobraScreen::draw2D(const DrawParams2D& dp)
 	int aRowIdx = lImgId  / aCols;
 
  	float texLeft   = (float)aColIdx * texW;
-    // float texRight  = texLeft + texW;
     float texTop    = (float)aRowIdx * texH;
-    // float texBottom = texTop  + texH;
 
-	// updateQuadData(w, h, texLeft, texRight, texTop, texBottom, mVBO);
-
-	// Get uniform locations (do this once during setup for efficiency)
 	glUniform2f(mTexOffsetLoc, texLeft, texTop);
 	glUniform2f(mTexSizeLoc, texW, texH); // Pass the width/height of the tile in UV space
 
-
+	// FIXME main render loop ?
 	glBindVertexArray(mVAO); // Binds the recipe
+	// FIXME main render loop ? sort queue by image
 	glBindTexture(GL_TEXTURE_2D, dp.image->getHandle());
 	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 

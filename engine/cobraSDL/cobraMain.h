@@ -44,36 +44,6 @@
 
 
 
-// Data Types
-typedef struct
-{
-	bool Visible;
-	bool Paused;
-	bool MouseFocus;
-	bool KeyboardFocus;
-	int  MouseX;
-	int  MouseY;
-}
-	S_AppStatus;
-
-struct S_Settings
-{
-	U32 ScreenWidth;
-	U32	ScreenHeight;
-	bool FullScreen;
-	bool Vsync;
-	bool ScaleScreen;
-	U32 Fsaa;
-
-	U32 minDt;
-
-	const char* Caption;
-	const char* Version;
-	const char* IconFilename;
-	const char* CursorFilename;
-	int cursorHotSpotX, cursorHotSpotY;
-	
-};
 
 
 class CobraMain : public CobraBaseObject

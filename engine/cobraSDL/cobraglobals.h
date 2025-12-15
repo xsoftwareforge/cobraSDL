@@ -29,9 +29,11 @@
 #define _COBRAGLOBALS_H_
 
 
-#if !defined(COBRA_SDL2) && !defined(COBRA_SDL3)
-#define COBRA_SDL3
-#endif
+
+
+// #if !defined(COBRA_SDL2) && !defined(COBRA_SDL3)
+// #define COBRA_SDL3
+// #endif
 
 
 // SDL 2 migration const
@@ -101,6 +103,44 @@ typedef struct {
 typedef struct {
     float r,g,b,a;
 } Color4f;
+
+typedef struct {
+    Uint32 x, y;
+} Vector2i;
+
+//-------------------------------------- game parameter sructs
+
+
+// Data Types
+typedef struct
+{
+    bool Visible;
+    bool Paused;
+    bool MouseFocus;
+    bool KeyboardFocus;
+    int  MouseX;
+    int  MouseY;
+}
+S_AppStatus;
+
+typedef struct
+{
+    U32 ScreenWidth;
+    U32	ScreenHeight;
+    bool FullScreen;
+    bool Vsync;
+    bool ScaleScreen;
+    U32 Fsaa;
+
+    U32 minDt;
+
+    const char* Caption;
+    const char* Version;
+    const char* IconFilename;
+    const char* CursorFilename;
+    int cursorHotSpotX, cursorHotSpotY;
+
+} S_Settings;
 
 
 #endif //_COBRAGLOBALS_H_

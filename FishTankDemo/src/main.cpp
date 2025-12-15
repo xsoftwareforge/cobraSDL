@@ -488,6 +488,10 @@ void DemoGame::onKeyEvent(SDL_KeyboardEvent event)
 				case SDLK_PLUS:
 					spawnFish();
 					break;
+				case SDLK_RETURN:
+					for (Uint32 i = 0; i < 1000; i++)
+						spawnFish();
+					break;
 				case SDLK_F1:
 					listFishes();
 					break;
