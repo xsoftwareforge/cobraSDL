@@ -96,7 +96,7 @@ public:
 
 	SDL_Window * getWindow() { return mWindow; }
 
-	bool getVideoFailed() { return mSDLVideoFailed || mShaderFailed; }
+	bool getVideoFailed() { return mSDLVideoFailed; }
 	bool prepareMode(const S_Settings& lSettings );
 	bool init();
 	bool updateWindowSize(Uint32 lWidth, Uint32 lHeight);
