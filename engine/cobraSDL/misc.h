@@ -29,6 +29,16 @@
 
 
 
+extern float gFrameTime;
+extern float gGameTime;
+
+inline float getFrameTime() {
+	return gFrameTime;
+}
+inline float getGameTime() {
+	return gGameTime;
+}
+
 //----------------------------------------------------------------------------
 //  OpenGL Debug
 //----------------------------------------------------------------------------

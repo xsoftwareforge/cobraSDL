@@ -34,6 +34,9 @@
 #include "cobraMain.h"
 #include "errorlog.h"
 
+float gFrameTime = 0.f; // we need that Global for timming
+float gGameTime  = 0.f;
+
 //--------------------------------------------------------------------------------------
 CobraMain::CobraMain() {
 	CobraBaseObject();
@@ -81,7 +84,7 @@ bool CobraMain::Initialize()
 	mAppStatus.MouseFocus	 = true;
 	mAppStatus.KeyboardFocus = true;
 
-	mLastTick = SDL_GetTicks();
+	mLastTick = SDL_GetTicks64();
 
 	//seed random number generator
     srand((unsigned) time(NULL));
@@ -183,6 +186,10 @@ bool CobraMain::queueDelete(CobraBaseObject* lObject)
 	return false;
 }
 //--------------------------------------------------------------------------------------
+CobraTexture* CobraMain::loadTransparentTexture(const char* filename, int cols, int rows)
+{
+	return loadTexture(filename, cols, rows, true);
+}
 CobraTexture* CobraMain::loadTexture(const char* filename, int cols, int rows, bool setColorKeyAtZeroPixel)
 {
    CobraTexture* result = new CobraTexture();
@@ -253,7 +260,7 @@ void CobraMain::Execute()
 	}
 
 
-	mLastTick = SDL_GetTicks();
+	mLastTick = SDL_GetTicks64();
 	mRunning = true;
 	while(mRunning)
 	{
@@ -367,25 +374,35 @@ void CobraMain::Execute()
 
 			if(!mAppStatus.Visible || mAppStatus.Paused)
 			{
-				Log("going sleep cur ticks = %lu", SDL_GetTicks());
+				// Log("going sleep cur ticks = %lu", SDL_GetTicks());
 				SDL_WaitEvent(NULL);
-				mLastTick = SDL_GetTicks(); //<< set lastTick else we get out of sync!!
-				Log("awake from sleep cur ticks = %lu", SDL_GetTicks());
+				mLastTick = SDL_GetTicks64(); //<< set lastTick else we get out of sync!!
+				// Log("awake from sleep cur ticks = %lu", SDL_GetTicks());
 			}
 			else
 			{
-				mTickCount = SDL_GetTicks();
+				mTickCount = SDL_GetTicks64();
 				lDt = (Uint32)(mTickCount-mLastTick);
 				if (mSettings.minDt > 0 && lDt < mSettings.minDt ) //reduce load
 				{
 					SDL_Delay(mSettings.minDt-lDt);
-					mTickCount = SDL_GetTicks();
+					mTickCount = SDL_GetTicks64();
 					lDt = (Uint32)(mTickCount-mLastTick);
 				}
 
 				// not needed! sortQueue(); //sort every tick, we dont know when a layer is changed
-				if (lDt > 0)
-					mFPS = 1000 / lDt; //ms is not enough
+				if ( lDt > 0 )
+				{
+					gFrameTime = lDt / 1000.0f;
+
+				} else {
+					//hackfest if zero !
+					gFrameTime = 0.0000001f;
+				}
+				gGameTime = mTickCount / 1000.f;
+
+				mFPS = 1.f / gFrameTime;
+
 				Update(lDt);
 				Draw();
 				SDL_GL_SwapWindow(mScreen->getWindow());

@@ -39,6 +39,7 @@ private:
     CobraTexture* mBackTex;
     CobraTexture* mRockFarTex;
     CobraTexture* mRockNearTex;
+	CobraTexture* mWaveTex;
 
 	CobraTexture* mHackNerdTex;
 	CobraTexture* mMono16Tex;

@@ -95,6 +95,9 @@ bool DemoGame::Initialize() {
 	mBackTex     = loadTexture("../fishArt/backgrounds/background.bmp");
 	mRockFarTex  = loadTexture("../fishArt/backgrounds/rocksfar.bmp");
 	mRockNearTex = loadTexture("../fishArt/backgrounds/rocksnear.bmp");
+	mWaveTex 	 = loadTransparentTexture("../fishArt/backgrounds/wave.bmp");
+
+
 
 
 	/*
@@ -339,7 +342,7 @@ void DemoGame::Update(Uint32 dt) {
 		spawnFish();
 	}
 
-	mLabel1->setCaption("%zu fishes, dt: %d / %d, FPS:%6.1f", mFishes.size(), mSettings.minDt, dt, getFPS());
+	mLabel1->setCaption("%zu fishes, dt: %02.d / %02.d, FPS:%8.1f FrameTime:%8.6f GameTime:%8.6f", mFishes.size(), mSettings.minDt, dt, getFPS(), getFrameTime(), getGameTime());
 	mLabel2->setCaption( "MOUSE x:%d, y:%d",getStatus().MouseX, getStatus().MouseY);
 
 	// update display fishcount
@@ -554,12 +557,28 @@ void DemoGame::onMouseButtonEvent(SDL_MouseButtonEvent event)
 //--------------------------------------------------------------------------------------
 void DemoGame::onDraw()
 {
-	//FIXME uglyDraw2DStretch
-	getScreen()->uglyDraw2DStretch(mBackTex , 0, getScreen()->getCenterX(),getScreen()->getCenterY(),0.99f,getScreen()->getWidth(), getScreen()->getHeight(),0,false,false);
-	getScreen()->uglyDraw2DStretch(mRockFarTex , 0, getScreen()->getCenterX(),getScreen()->getCenterY(),0.50f,getScreen()->getWidth(), getScreen()->getHeight(),0,false,false);
-	getScreen()->uglyDraw2DStretch(mRockNearTex , 0, getScreen()->getCenterX(),getScreen()->getCenterY(),0.05f,getScreen()->getWidth(), getScreen()->getHeight(),0,false,false);
+	// init shared dp
+	DrawParams2D dp;
+	dp.image = NULL;
+	dp.imgId = 0;
+	dp.x = getScreen()->getCenterX();
+	dp.y = getScreen()->getCenterY();
+	dp.z = 0.f;
+	dp.w = getScreen()->getWidth();
+	dp.h = getScreen()->getHeight();
+	dp.doBlend  = true;
 
+	dp.image = mBackTex;		dp.z 	 = 0.99f; dp.alpha=0.1f;	getScreen()->draw2D(dp);
+	dp.image = mRockFarTex;		dp.z 	 = 0.50f; dp.alpha=0.1f;	getScreen()->draw2D(dp);
+	dp.image = mRockNearTex;	dp.z 	 = 0.05f; dp.alpha=0.1f;	getScreen()->draw2D(dp);
 
+	dp.image = mWaveTex;
+	dp.z = 0.06f;
+	dp.alpha 	= 0.0f;
+	dp.horizontalScrollSpeed = 0.005f;
+	// dp.doBlend  = true;
+	getScreen()->draw2D(dp);
+	dp.horizontalScrollSpeed = false;
 
 }
 

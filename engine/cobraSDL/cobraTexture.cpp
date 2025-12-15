@@ -62,7 +62,13 @@ CobraTexture::~CobraTexture(void) {
 	   mLoaded = false;
 	}
 }
-
+//------------------------------------------------------------------------------
+void CobraTexture::setSize( const int& lW, const int& lH )
+{
+  mW = lW;
+  mH = lH;
+  mTexSize = { (float)mW,  (float)mH };
+}
 
 //------------------------------------------------------------------------------
 #ifdef COBRA_SDL3
@@ -228,10 +234,36 @@ void CobraTexture::bindOpenGL(SDL_Surface* lSurface)
 
 }
 //------------------------------------------------------------------------------
-void CobraTexture::setParts(int cols, int rows) {
+void CobraTexture::setParts(const int& cols, const int& rows) {
 
    if (cols <1 || rows < 1 ) return;
    mCols = cols;
    mRows = rows;
+
+   // update mTexSize
+   mTexSize =  { 1 / (float) mCols , 1 / (float) mRows };
+
+}
+//------------------------------------------------------------------------------
+void CobraTexture::getTextureRectById( Uint32 lImgId, Vector2f& position, Vector2f& size )
+{
+  position = { 0.f, 0.f };
+  size = mTexSize;
+
+  //we have no parts, return here
+  if (mCols == 1 && mRows == 1)
+  {
+    return;
+  }
+
+  //FIXME would be faster if i save a vector ot rectangles on setParts ... but ok
+  int maxCells =  mCols * mRows;
+  lImgId =  lImgId % maxCells ; //failsave imgid
+
+  int aColIdx = lImgId  % mCols;
+  int aRowIdx = lImgId  / mCols;
+
+  position.x = (float)aColIdx * mTexSize.x;
+  position.y = (float)aRowIdx * mTexSize.y;
 
 }

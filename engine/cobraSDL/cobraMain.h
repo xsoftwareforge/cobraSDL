@@ -61,14 +61,17 @@ private:
 	Uint64 mLastTick;
 	Uint64 mTickCount;
 
-	float mFPS;
+	float mFPS = 0.f;
 public:
 	CobraMain();
 	~CobraMain();
 	static CobraMain* Instance();
 
 	CobraScreen* getScreen() { return mScreen; }
+
+	CobraTexture* loadTransparentTexture(const char* filename, int cols = 1, int rows = 1);
 	CobraTexture* loadTexture(const char* filename, int cols = 1, int rows = 1, bool setColorKeyAtZeroPixel = false);
+
 	bool toggleFullScreen();
 	S_Settings mSettings;
 

@@ -34,7 +34,6 @@
 #include "errorlog.h"
 #include "misc.h"
 
-
 	//-------------------------------------------------------------------------------
     // Howto:
     //  1.) create Object with Videomode, default is OPENGL2D
@@ -554,10 +553,9 @@ bool CobraScreen::draw2D(const DrawParams2D& dp)
 		//Log("invalid image or image handle!\n");
 		return false;
 	}
-	// FIXME move this to main render loop and close the program again
-	glUseProgram(mDefaultShaderProgram);
 
-    //FIXME main render loop  update the projection
+	glUseProgram(mDefaultShaderProgram);
+    //update the projection
 	glUniformMatrix4fv(mProjLoc, 1, GL_FALSE, mOrtho);
 
 	// update the model
@@ -565,17 +563,14 @@ bool CobraScreen::draw2D(const DrawParams2D& dp)
 
 	glUniform2f(mFlipLoc, dp.flipX ? -1.f : 1.f, dp.flipY ? -1.f : 1.f);
 
-	// FIXME cleanup
 	if ( dp.horizontalScrollSpeed != 0.f )
 	{
-		//FIXME this should be done in main loop!
-		float currentTime = SDL_GetTicks() / 1000.0f;
-		// Calculate total offset based on time and speed
-		float totalOffset = currentTime * dp.horizontalScrollSpeed;
+		float totalOffset = getGameTime() * dp.horizontalScrollSpeed;
 		// Send the offset to the shader
 		glUniform1f(mTimeLoc, totalOffset);
+	} else {
+		glUniform1f(mTimeLoc, 0.f);
 	}
- //
 
 	calculateModelMatrix(dp.x, dp.y, -dp.z, dp.rot, dp.w, dp.h, model);
 	glUniformMatrix4fv(mModelLoc, 1, GL_FALSE, model);
@@ -594,28 +589,14 @@ bool CobraScreen::draw2D(const DrawParams2D& dp)
 		glUniform1f(mAlphaLoc, dp.alpha);
 	}
 
-	// FIXME this should be done once in CobraTexture !!!
-    int aCols = dp.image->getCols();
-	int aRows = dp.image->getRows();
+	// setup texture position and size by imageID (lImgId)
+	Vector2f lTexPosition, lTexSize;
+	dp.image->getTextureRectById( dp.imgId, lTexPosition, lTexSize );
+	glUniform2f(mTexOffsetLoc, lTexPosition.x, lTexPosition.y);
+	glUniform2f(mTexSizeLoc, lTexSize.x, lTexSize.y ); // Pass the width/height of the tile in UV space
 
-    int maxCells =  aCols * aRows;
-	Uint32 lImgId =  dp.imgId % maxCells ; //failsave imgid
 
-	float texW = 1 / (float) aCols;
-	float texH = 1 / (float) aRows;
-
-    int aColIdx = lImgId  % aCols;
-	int aRowIdx = lImgId  / aCols;
-
- 	float texLeft   = (float)aColIdx * texW;
-    float texTop    = (float)aRowIdx * texH;
-
-	glUniform2f(mTexOffsetLoc, texLeft, texTop);
-	glUniform2f(mTexSizeLoc, texW, texH); // Pass the width/height of the tile in UV space
-
-	// FIXME main render loop ?
 	glBindVertexArray(mVAO); // Binds the recipe
-	// FIXME main render loop ? sort queue by image
 	glBindTexture(GL_TEXTURE_2D, dp.image->getHandle());
 	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
@@ -623,6 +604,7 @@ bool CobraScreen::draw2D(const DrawParams2D& dp)
 	if (dp.doBlend)
 		glDisable(GL_BLEND);
 
+	glUseProgram(0); //unload again ... for future use
 
 	return true;
 }

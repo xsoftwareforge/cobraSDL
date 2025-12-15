@@ -44,10 +44,12 @@ private:
 	const char* mFileName;
 	bool mLoaded;
 	bool mUseAnisitropy;
-	int mW;
-	int mH;
+	int mW = 0;
+	int mH = 0;
 	int mRows;
 	int mCols;
+	Vector2f mTexSize = { 0.f, 0.f }; //size of Texture or part if we have rows and or cols
+
 
 protected:
 public:
@@ -57,10 +59,15 @@ public:
 	void bindOpenGL(SDL_Surface* lSurface);
 	GLuint getHandle() { return mHandle; }
 
-    void setParts(int cols, int rows);
+    void setParts(const int& cols, const int& rows);
     int getCols() { return ( mCols ); }
     int getRows() { return ( mRows ); }
 	int getWidth() const       { if (mLoaded) return(mW); else return -1; }
     int getHeight() const      { if (mLoaded) return(mH); else return -1; }
+
+
+    void setSize( const int& lW, const int& lH );
+    void getTextureRectById( Uint32 lImgId, Vector2f& position, Vector2f& size );
+
 };
 #endif //_COBRATEXTURE_H_

@@ -108,6 +108,14 @@ typedef struct {
     Uint32 x, y;
 } Vector2i;
 
+typedef struct {
+    float x, y;
+} Vector2f;
+
+typedef struct {
+    float x, y, z;
+} Vector3f;
+
 //-------------------------------------- game parameter sructs
 
 
