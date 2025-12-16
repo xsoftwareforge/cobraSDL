@@ -165,7 +165,7 @@
 		setHeight(lSettings.ScreenHeight);
 	    mColor_depth = 32;
 		mFullScreen	 = lSettings.FullScreen;
-		setVSync(lSettings.Vsync);
+		mVsync = lSettings.Vsync;
 		mFsaa		 = lSettings.Fsaa;
 		mMinWindowSize = lSettings.minWindowSize;
 

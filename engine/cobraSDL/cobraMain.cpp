@@ -108,6 +108,8 @@ bool CobraMain::Initialize()
 		return false;
 
 
+	mScreen->setVSync(mSettings.Vsync);
+
 	mScreen->setScaleScreen(mSettings.ScaleScreen);
 
 

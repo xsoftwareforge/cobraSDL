@@ -14,8 +14,8 @@
 Notes:
 - The engine is built as `cobraSDL_engine`. Demos are optional: `BUILD_FISHTANK_DEMO` (ON by default) and `BUILD_TICTACTOE_DEMO` (ON by default).
 - Executables are placed next to their assets:
-  - FishTank: `FishTankDemo/Debug/FishTankDemo_Debug_SDL<2|3>.x86_64` or `FishTankDemo/Release/FishTankDemo_Release_SDL<2|3>.x86_64`
-  - TicTacToe: `TickTacToe/Debug/TicTacToe_Debug_SDL<2|3>.x86_64` or `TickTacToe/Release/TicTacToe_Release_SDL<2|3>.x86_64`
+  - FishTank: `FishTankDemo/bin/FishTankDemo_Debug_SDL<2|3>.x86_64` or `FishTankDemo/bin/FishTankDemo_Release_SDL<2|3>.x86_64`
+  - TicTacToe: `TickTacToe/bin/TicTacToe_Debug_SDL<2|3>.x86_64` or `TickTacToe/bin/TicTacToe_Release_SDL<2|3>.x86_64`
 - To use the bundled SDL3 source in `cobraSDL/SDL`, configure with `-DCOBRA_SDL_VERSION=3 -DCOBRA_USE_BUNDLED_SDL3=ON`.
 
 ### Adding a new demo/game to CMake
