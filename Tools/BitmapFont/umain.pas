@@ -28,7 +28,8 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, ExtCtrls, StdCtrls,
-  MaskEdit, ExtDlgs;
+  MaskEdit, ExtDlgs
+  , Math;
 
 type
 
@@ -50,8 +51,8 @@ type
     Label2: TLabel;
     PaintBox1: TPaintBox;
     Panel1: TPanel;
-    Panel2: TPanel;
     SavePictureDialog1: TSavePictureDialog;
+    ScrollBox1: TScrollBox;
     procedure btnBackGroundColorClick(Sender: TObject);
     procedure btnFontClick(Sender: TObject);
     procedure btnSaveAsClick(Sender: TObject);
@@ -83,7 +84,7 @@ implementation
 
 procedure TfmBitmapFont.edHeightEditingDone(Sender: TObject);
 begin
-  charH := StrToInt(edHeight.text);
+  charH := StrToIntDef(edHeight.text, 16);
   Invalidate;
 
 end;
@@ -119,13 +120,16 @@ begin
   savDrawLines := chkDrawLines.Checked;
   chkDrawLines.Checked := false;
   bmp:=TBitmap.Create;
-  bmp.SetSize(PaintBox1.Width,PaintBox1.height);
-  bmp.Canvas.Font := PaintBox1.Font;
-
-
-  PaintFont(bmp.Canvas);
-  bmp.SaveToFile(SavePictureDialog1.FileName);
-  chkDrawLines.Checked :=  savDrawLines;
+  try
+     bmp.SetSize(PaintBox1.Width,PaintBox1.height);
+     bmp.Canvas.Font := PaintBox1.Font;
+     bmp.Canvas.Font.PixelsPerInch := Screen.PixelsPerInch;
+     PaintFont(bmp.Canvas);
+     bmp.SaveToFile(SavePictureDialog1.FileName);
+     chkDrawLines.Checked :=  savDrawLines;
+  finally
+    bmp.free;
+  end;
 
 end;
 
@@ -136,7 +140,7 @@ end;
 
 procedure TfmBitmapFont.edWidthEditingDone(Sender: TObject);
 begin
- charW := StrToInt(edWidth.text);
+ charW := StrToIntDef(edWidth.text, 16);
  Invalidate;
 end;
 
@@ -212,7 +216,8 @@ begin
 
     //x center
     w := myCanvas.GetTextWidth(chr(i));
-    addX := trunc((charW - w) / 2);
+    addX := Max(0, (charW - w) div 2);
+    // addX := trunc((charW - w) / 2);
     myCanvas.TextOut(x + addX ,y,chr(i));
     if chkDrawLines.Checked then
     begin
