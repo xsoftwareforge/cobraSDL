@@ -496,7 +496,7 @@ void DemoGame::onKeyEvent(SDL_KeyboardEvent event)
 						mSettings.minDt = 0;
 					else
 						mSettings.minDt = 16;
-					Log("Set new default dt to %d", mSettings.minDt);
+					Log("Set new default dt to %2.1f", mSettings.minDt);
 				break;
 				case SDLK_F3:
 					mLabel1->setVisible(!mLabel1->getVisible());
