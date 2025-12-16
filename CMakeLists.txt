@@ -4,7 +4,7 @@ project(cobraSDL LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-set(COBRA_SDL_VERSION "2" CACHE STRING "Select SDL major version (2 or 3)")
+set(COBRA_SDL_VERSION "3" CACHE STRING "Select SDL major version (2 or 3)")
 set_property(CACHE COBRA_SDL_VERSION PROPERTY STRINGS 2 3)
 option(COBRA_USE_BUNDLED_SDL3 "Use the bundled cobraSDL/SDL source tree when building with SDL3" ON)
 

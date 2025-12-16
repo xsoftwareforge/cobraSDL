@@ -156,6 +156,7 @@ struct S_Settings
     const char* CursorFilename;
     S32 cursorHotSpotX = 0;
     S32 cursorHotSpotY = 0;
+    bool useQuadTree    = false;
     Recti WorldBounds = { -2000, -2000, 4000, 4000 };
 
 } ;

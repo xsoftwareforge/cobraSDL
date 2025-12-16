@@ -128,7 +128,7 @@ bool CobraMain::Initialize()
 
 	//some informations
 	Log("---------------------------------------");
-#ifdef COBRA_SDL3 //FIXME port back to SDL2
+#ifdef COBRA_SDL3 //port back to SDL2 or not it's
 	//experimenting SDL_GetCPUCount
 	Log("CPU Cores: %d with %dbytes cache, %dMiB RAM."
 	, SDL_GetNumLogicalCPUCores(), SDL_GetCPUCacheLineSize()
@@ -154,7 +154,10 @@ bool CobraMain::Initialize()
 	Log("---------------------------------------");
 
 	//mEngineQuadtree init
-	mEngineQuadtree = new CobraQuadtree(mSettings.WorldBounds);
+	if (mSettings.useQuadTree) {
+		mEngineQuadtree = new CobraQuadtree(mSettings.WorldBounds);
+	}
+
 
 	return true;
 }
