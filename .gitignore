@@ -181,8 +181,7 @@ CVS/
 *.*~
 Projects.Obsolete/
 notOpenSource/
-# .kdev4
-# source.kdev4
+.kdev4
 
 
 #############
@@ -205,6 +204,7 @@ Qt*.dll
 *.bin
 *.x86_64
 removeIcon.sh
+# lazarus
 *.o
 *.ppu
-.kdev4
+*.lps
