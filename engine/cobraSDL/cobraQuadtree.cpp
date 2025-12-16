@@ -61,11 +61,14 @@ void CobraQuadtree::split(Node* node) {
     int x = node->bounds.x;
     int y = node->bounds.y;
     int level = node->level + 1;
+    int subWidth2 = node->bounds.w - subWidth;
+    int subHeight2 = node->bounds.h - subHeight;
 
-    node->children[0] = new Node(level, {x + subWidth, y, subWidth, subHeight});        // Top-Right
-    node->children[1] = new Node(level, {x, y, subWidth, subHeight});                 // Top-Left
-    node->children[2] = new Node(level, {x, y + subHeight, subWidth, subHeight});     // Bottom-Left
-    node->children[3] = new Node(level, {x + subWidth, y + subHeight, subWidth, subHeight}); // Bottom-Right
+    node->children[0] = new Node(level, {x + subWidth, y, subWidth2, subHeight});        // Top-Right
+    node->children[1] = new Node(level, {x, y, subWidth, subHeight});                    // Top-Left
+    node->children[2] = new Node(level, {x, y + subHeight, subWidth, subHeight2});       // Bottom-Left
+    node->children[3] = new Node(level, {x + subWidth, y + subHeight, subWidth2, subHeight2}); // Bottom-Right
+
 }
 
 // Determines which child node an object belongs to (-1 if it spans multiple nodes or stays in the parent)

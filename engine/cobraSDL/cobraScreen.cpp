@@ -581,7 +581,7 @@ bool CobraScreen::draw2D(const DrawParams2D& dp)
 		glEnable(GL_BLEND);
 		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	}
-	glUniform4f(mTintLoc, dp.color.a, dp.color.g, dp.color.b, dp.color.a);
+	glUniform4f(mTintLoc, dp.color.r, dp.color.g, dp.color.b, dp.color.a);
 
 
 	if (dp.alpha > 0.0f) {
