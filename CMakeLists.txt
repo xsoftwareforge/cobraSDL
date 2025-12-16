@@ -68,14 +68,35 @@ if (COBRA_SDL_VERSION STREQUAL "3")
     endif()
     set(COBRA_SDL_DEFINE COBRA_SDL3)
 else()
+    list(APPEND CMAKE_PREFIX_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/SDL2/cmake")
     find_package(SDL2 QUIET CONFIG)
     if (SDL2_FOUND)
         set(SDL_TARGET SDL2::SDL2)
     else()
-        find_package(PkgConfig REQUIRED)
-        pkg_check_modules(SDL2 REQUIRED sdl2)
-        set(SDL_INCLUDE_DIRS ${SDL2_INCLUDE_DIRS})
-        set(SDL_LIBRARIES ${SDL2_LIBRARIES})
+        find_package(PkgConfig)
+        if (PkgConfig_FOUND)
+            pkg_check_modules(SDL2 sdl2)
+        endif()
+
+        if (SDL2_FOUND)
+            set(SDL_INCLUDE_DIRS ${SDL2_INCLUDE_DIRS})
+            set(SDL_LIBRARIES ${SDL2_LIBRARIES})
+        else()
+             # Fallback to bundled SDL2 if package not found
+            message(STATUS "SDL2 package not found, falling back to bundled headers/libs")
+            set(SDL_INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/external/SDL2/include")
+            
+            if (CMAKE_SIZEOF_VOID_P EQUAL 8)
+                set(SDL_LIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/SDL2/lib/x64")
+            else()
+                set(SDL_LIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/SDL2/lib/x86")
+            endif()
+            
+            set(SDL_LIBRARIES 
+                "${SDL_LIB_DIR}/SDL2.lib"
+                "${SDL_LIB_DIR}/SDL2main.lib"
+            )
+        endif()
     endif()
     set(COBRA_SDL_DEFINE COBRA_SDL2)
 endif()
@@ -87,6 +108,8 @@ if (TARGET OpenGL::GL)
 endif()
 
 
+
+set(GLEW_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/external/glew")
 find_package(GLEW REQUIRED)
 set(GLEW_TARGETS "")
 if (TARGET OpenGL::GL)
