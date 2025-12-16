@@ -191,7 +191,6 @@ void CobraMain::Deinitialize()
 void CobraMain::queueObject(CobraBaseObject* lObject)
 {
 	mQueueObjects.push_back(lObject);
-	//not  mEngineQuadtree->insert( static_cast<cobraRenderObject*>(lObject));
 }
 
 /**
@@ -254,17 +253,11 @@ bool CobraMain::toggleFullScreen()
 //--------------------------------------------------------------------------------------
 void CobraMain::Update(const double& dt)
 {
-	mEngineQuadtree->clear(); //rebuild every frame!!
 	for (U32 i = 0; i < mQueueObjects.size(); )
 	{
 		CobraBaseObject* obj = mQueueObjects[i];
 		if (obj)
 			obj->Update(dt);
-
-		// add to quadtree
-		cobraRenderObject* lRenderObj = static_cast<cobraRenderObject*>(obj);
-		if (lRenderObj)
-			mEngineQuadtree->insert( lRenderObj );
 
 
 		if (i < mQueueObjects.size() && mQueueObjects[i] == obj)
