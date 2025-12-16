@@ -98,7 +98,7 @@ public:
 	virtual void onMouseButtonEvent(SDL_MouseButtonEvent event) {};
 	virtual void onWindowSizeChanged() {};
 
-	virtual void Update(const Uint32& dt);
+	virtual void Update(const double& dt);
 	virtual void onDraw() {};
 
 	std::vector<CobraBaseObject*> getQueueObjects() { return mQueueObjects; }

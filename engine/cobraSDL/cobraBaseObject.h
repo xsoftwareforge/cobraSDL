@@ -41,7 +41,7 @@ public:
 	virtual void Execute() {};
 	virtual bool Initialize() { return true;};
 	virtual void Deinitialize() {};
-	virtual void Update(const Uint32& dt) {};
+	virtual void Update(const double& dt) {};
 	virtual void Draw() {};
 
 	void  setVisible(bool value) {mVisible = value;}

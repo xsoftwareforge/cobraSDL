@@ -66,29 +66,29 @@ DemoGame::DemoGame() {
 bool DemoGame::Initialize() {
 	if (!Parent::Initialize()) return false;
 
-#ifdef COBRA_SDL3
-	Log("---------------------------------------");
-	//experimenting SDL_GetCPUCount
-	Log("CPU Cores: %d with %dbytes cache, %dMiB RAM."
-		, SDL_GetNumLogicalCPUCores(), SDL_GetCPUCacheLineSize()
-		, SDL_GetSystemRAM());
-
-    // display
-	SDL_DisplayID lDisplayID = SDL_GetDisplayForWindow(getScreen()->getWindow());
-	const SDL_DisplayMode *  lDM = new SDL_DisplayMode();
-	// SDL_GetDesktopDisplayMode
-	lDM = SDL_GetCurrentDisplayMode(lDisplayID);
-	if (!lDM) {
-		Log("SDL failed to get Displaymode: %s", SDL_GetError());
-		lDM = SDL_GetDesktopDisplayMode(lDisplayID);
-	}
-	if (lDM)
-		Log("Display (%d) resolution: %dx%d, refresh rate: %6.2f)", lDisplayID, lDM->w, lDM->h, lDM->refresh_rate);
-	else
-		Log("SDL failed to get DesktopMode: %s", SDL_GetError());
-
-	Log("---------------------------------------");
-#endif //COBRA_SDL3
+// #ifdef COBRA_SDL3
+// 	Log("---------------------------------------");
+// 	//experimenting SDL_GetCPUCount
+// 	Log("CPU Cores: %d with %dbytes cache, %dMiB RAM."
+// 		, SDL_GetNumLogicalCPUCores(), SDL_GetCPUCacheLineSize()
+// 		, SDL_GetSystemRAM());
+//
+//     // display
+// 	SDL_DisplayID lDisplayID = SDL_GetDisplayForWindow(getScreen()->getWindow());
+// 	const SDL_DisplayMode *  lDM = new SDL_DisplayMode();
+// 	// SDL_GetDesktopDisplayMode
+// 	lDM = SDL_GetCurrentDisplayMode(lDisplayID);
+// 	if (!lDM) {
+// 		Log("SDL failed to get Displaymode: %s", SDL_GetError());
+// 		lDM = SDL_GetDesktopDisplayMode(lDisplayID);
+// 	}
+// 	if (lDM)
+// 		Log("Display (%d) resolution: %dx%d, refresh rate: %6.2f)", lDisplayID, lDM->w, lDM->h, lDM->refresh_rate);
+// 	else
+// 		Log("SDL failed to get DesktopMode: %s", SDL_GetError());
+//
+// 	Log("---------------------------------------");
+// #endif //COBRA_SDL3
 
 
 	//load a texture - cobra main cares about destroying them 
@@ -333,17 +333,17 @@ void DemoGame::Deinitialize() {
 
 }
 //--------------------------------------------------------------------------------------
-void DemoGame::Update(const Uint32& dt)
+void DemoGame::Update(const double& dt)
 {
 
 	static float lSpawnTimer = 0;
-	lSpawnTimer += (float)dt / 3000;
+	lSpawnTimer += dt / 3000;
 	if (lSpawnTimer > 1) {
 		lSpawnTimer -= 1;
 		spawnFish();
 	}
 
-	mLabel1->setCaption("%zu fishes, dt: %02.d / %02.d, FPS:%8.1f FrameTime:%8.6f GameTime:%8.6f", mFishes.size(), mSettings.minDt, dt, getFPS(), getFrameTime(), getGameTime());
+	mLabel1->setCaption("%zu fishes, dt: %02.f / %02.f, FPS:%8.1f FrameTime:%8.6f GameTime:%8.6f", mFishes.size(), mSettings.minDt, dt, getFPS(), getFrameTime(), getGameTime());
 	mLabel2->setCaption( "MOUSE x:%d, y:%d",getStatus().MouseX, getStatus().MouseY);
 
 	// update display fishcount
@@ -358,14 +358,14 @@ void DemoGame::Update(const Uint32& dt)
 
 	if (mChallengeRunning)
 	{
-		lScoreTimer += (float)dt / 200;
+		lScoreTimer += dt / 200.f;
 		if (lScoreTimer > 1) {
 			lScoreTimer -= 1;
 			mScore += mScoreInc;
 			mScoreLabel->setCaption("%06d", mScore);
 		}
 
-		lChallengeTimer += (float)dt / 1000;
+		lChallengeTimer += dt / 1000.f;
 		if (lChallengeTimer > 1) {
 			lChallengeTimer -= 1;
 			mChallengeTime++;
@@ -373,10 +373,6 @@ void DemoGame::Update(const Uint32& dt)
 		}
 
 	}
-
-
-
-
 
 	Parent::Update(dt);
 }
@@ -605,7 +601,7 @@ int main(int argc, char **argv)
 	lDemoGame->mSettings.cursorHotSpotY = 3;
 	lDemoGame->mSettings.Vsync = false;
 
-	lDemoGame->mSettings.minDt = 16;
+	lDemoGame->mSettings.minDt = 16.f;
 
 	lDemoGame->Execute();
 	SAFE_DELETE(lDemoGame);

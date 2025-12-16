@@ -169,8 +169,6 @@
 		mFsaa		 = lSettings.Fsaa;
 		mMinWindowSize = lSettings.minWindowSize;
 
-		SDL_SetWindowSize(mWindow,getWidth(),getHeight());
-		SDL_SetWindowMinimumSize(mWindow, mMinWindowSize.x, mMinWindowSize.y);
 
 		return true;
 	}
@@ -198,6 +196,9 @@
 			 Log("CRITICAL: Failed to create the SDL Window: %s", SDL_GetError());
 			 return false;
 		}
+
+		SDL_SetWindowSize(mWindow,getWidth(),getHeight());
+		SDL_SetWindowMinimumSize(mWindow, mMinWindowSize.x, mMinWindowSize.y);
 
 
 		  mGL_Context = SDL_GL_CreateContext(mWindow);

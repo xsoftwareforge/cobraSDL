@@ -84,7 +84,7 @@ bool CobraMain::Initialize()
 	mAppStatus.MouseFocus	 = true;
 	mAppStatus.KeyboardFocus = true;
 
-	mLastTick = SDL_GetTicks64();
+	mLastTick = SDL_GetPerformanceCounter(); //SDL_GetTicks64();
 
 	//seed random number generator
     srand((unsigned) time(NULL));
@@ -99,14 +99,15 @@ bool CobraMain::Initialize()
 		,mSettings.ScreenWidth,mSettings.ScreenHeight, mSettings.FullScreen);
 
 
-	if (!mScreen->init())
-		return false;
-
 	if (!mScreen->prepareMode(mSettings))
 	{
 		Log("Failed to prepareMode(%d,%d,%d,%d,%d)\n",mSettings.ScreenWidth,mSettings.ScreenHeight, mSettings.FullScreen, mSettings.Vsync,mSettings.Fsaa);
 		return false;
 	}
+	if (!mScreen->init())
+		return false;
+
+
 	mScreen->setScaleScreen(mSettings.ScaleScreen);
 
 
@@ -118,6 +119,34 @@ bool CobraMain::Initialize()
 
 	if (mSettings.CursorFilename)
 		mScreen->setCursor(mSettings.CursorFilename, mSettings.cursorHotSpotX, mSettings.cursorHotSpotY);
+
+
+	//some informations
+	Log("---------------------------------------");
+#ifdef COBRA_SDL3 //FIXME port back to SDL2
+	//experimenting SDL_GetCPUCount
+	Log("CPU Cores: %d with %dbytes cache, %dMiB RAM."
+	, SDL_GetNumLogicalCPUCores(), SDL_GetCPUCacheLineSize()
+	, SDL_GetSystemRAM());
+
+	// display
+	SDL_DisplayID lDisplayID = SDL_GetDisplayForWindow(getScreen()->getWindow());
+	const SDL_DisplayMode *  lDM = new SDL_DisplayMode();
+	lDM = SDL_GetCurrentDisplayMode(lDisplayID);
+	if (!lDM) {
+		Log("SDL failed to get Displaymode: %s", SDL_GetError());
+		lDM = SDL_GetDesktopDisplayMode(lDisplayID);
+	}
+	if (lDM)
+		Log("Display (%d) resolution: %dx%d, refresh rate: %6.2f)", lDisplayID, lDM->w, lDM->h, lDM->refresh_rate);
+	else
+		Log("SDL failed to get DesktopMode: %s", SDL_GetError());
+#endif
+
+	Log( "Renderer  : %s\n",glGetString(GL_RENDERER));
+	Log( "Vendor    : %s\n",glGetString(GL_VENDOR));
+	Log( "GLVersion : %s\n",glGetString(GL_VERSION));
+	Log("---------------------------------------");
 
 	return true;
 }
@@ -211,7 +240,7 @@ bool CobraMain::toggleFullScreen()
   return result;
 }
 //--------------------------------------------------------------------------------------
-void CobraMain::Update(const Uint32& dt)
+void CobraMain::Update(const double& dt)
 {
 	for (U32 i = 0; i < mQueueObjects.size(); )
 	{
@@ -251,7 +280,8 @@ void CobraMain::Draw() {
 void CobraMain::Execute()
 {
 	SDL_Event 	E;
-	U32 lDt; 
+	// U32 lDt;
+	double lDt;
 
 	if(!Initialize())
 	{
@@ -259,8 +289,9 @@ void CobraMain::Execute()
 		exit(1);
 	}
 
+    const Uint64 lPerformanceFrequency = SDL_GetPerformanceFrequency();
 
-	mLastTick = SDL_GetTicks64();
+	mLastTick = SDL_GetPerformanceCounter(); //SDL_GetTicks64();
 	mRunning = true;
 	while(mRunning)
 	{
@@ -374,36 +405,51 @@ void CobraMain::Execute()
 
 			if(!mAppStatus.Visible || mAppStatus.Paused)
 			{
-				// Log("going sleep cur ticks = %lu", SDL_GetTicks());
 				SDL_WaitEvent(NULL);
-				mLastTick = SDL_GetTicks64(); //<< set lastTick else we get out of sync!!
-				// Log("awake from sleep cur ticks = %lu", SDL_GetTicks());
+				mLastTick = SDL_GetPerformanceCounter(); //SDL_GetTicks64(); //<< set lastTick else we get out of sync!!
 			}
 			else
 			{
-				mTickCount = SDL_GetTicks64();
-				lDt = (Uint32)(mTickCount-mLastTick);
-				if (mSettings.minDt > 0 && lDt < mSettings.minDt ) //reduce load
+				mTickCount = SDL_GetPerformanceCounter(); //SDL_GetTicks64();
+
+				// gFrameTime == lDt!
+				gFrameTime = (double)( mTickCount-mLastTick) / (double)lPerformanceFrequency * 1000.0;
+
+				if (mSettings.minDt > 0.f && gFrameTime < mSettings.minDt ) //reduce load
 				{
-					SDL_Delay(mSettings.minDt-lDt);
-					mTickCount = SDL_GetTicks64();
-					lDt = (Uint32)(mTickCount-mLastTick);
+					SDL_Delay( (Uint32)(mSettings.minDt - gFrameTime) );
+					mTickCount = SDL_GetPerformanceCounter(); //SDL_GetTicks64();
+					gFrameTime = (double)( mTickCount-mLastTick) / (double)lPerformanceFrequency * 1000.0;
 				}
 
-				// not needed! sortQueue(); //sort every tick, we dont know when a layer is changed
-				if ( lDt > 0 )
-				{
-					gFrameTime = lDt / 1000.0f;
+				mFPS =  1000.f / gFrameTime;
+				gGameTime += gFrameTime / 1000.f;
 
-				} else {
-					//hackfest if zero !
-					gFrameTime = 0.0000001f;
-				}
-				gGameTime = mTickCount / 1000.f;
+				// // lDt = (Uint32)(mTickCount-mLastTick);
+				// lDt = ( ( mTickCount-mLastTick) / lPerformanceFrequency * 1000.f);
+				// if (mSettings.minDt > 0 && lDt < mSettings.minDt ) //reduce load
+				// {
+				// 	SDL_Delay(mSettings.minDt-lDt);
+				// 	mTickCount = SDL_GetPerformanceCounter(); //SDL_GetTicks64();
+				// 	// lDt = (Uint32)(mTickCount-mLastTick);
+				// 	lDt = ( ( mTickCount-mLastTick) / lPerformanceFrequency * 1000.f);
+				// }
+    //
+				// // not needed! sortQueue(); //sort every tick, we dont know when a layer is changed
+				// if ( lDt > 0 )
+				// {
+				// 	gFrameTime = lDt / 1000.0f;
+    //
+				// } else {
+				// 	//hackfest if zero !
+				// 	gFrameTime = 0.0000001f;
+				// }
+				// gGameTime = mTickCount / 1000.f;
+    //
+				// mFPS = 1.f / gFrameTime;
 
-				mFPS = 1.f / gFrameTime;
-
-				Update(lDt);
+				// Update(lDt);
+				Update (gFrameTime);
 				Draw();
 				SDL_GL_SwapWindow(mScreen->getWindow());
 

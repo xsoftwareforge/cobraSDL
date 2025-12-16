@@ -37,6 +37,7 @@
   #endif
 #endif
 
+#include <vector>
 #include "cobraglobals.h"
 #include "cobraTexture.h"
 #include "errorlog.h"
@@ -190,7 +191,9 @@ void CobraTexture::bindOpenGL(SDL_Surface* lSurface)
     //<< anisotropic
 
     #ifdef COBRA_SDL3
-    SDL_PixelFormatDetails *pixelFormatDetails = SDL_GetPixelFormatDetails(lSurface->format);
+    // SDL_PixelFormatDetails *pixelFormatDetails = SDL_GetPixelFormatDetails(lSurface->format);
+    const SDL_PixelFormatDetails *pixelFormatDetails = SDL_GetPixelFormatDetails(lSurface->format);
+
     #else
     SDL_PixelFormat *pixelFormatDetails = lSurface->format;
     #endif
@@ -241,9 +244,32 @@ void CobraTexture::setParts(const int& cols, const int& rows) {
    // update mTexSize
    mTexSize =  { 1 / (float) mCols , 1 / (float) mRows };
 
+   // clear the list
+   std::vector<Vector2f>().swap(mTexturePosition);
+
+   // fill the list
+   int maxCells =  mCols * mRows;
+   int lImgId = 0;
+   Vector2f position = { 0.f, 0.f };
+
+   for ( lImgId = 0;  lImgId < maxCells ; lImgId++ )
+   {
+     Rectf tmpRect = { 0.f, 0.f, 0.f, 0.f};
+
+     int aColIdx = lImgId  % mCols;
+     int aRowIdx = lImgId  / mCols;
+
+     position.x = (float)aColIdx * mTexSize.x;
+     position.y = (float)aRowIdx * mTexSize.y;
+
+     mTexturePosition.push_back( position );
+   }
+
+
+
 }
 //------------------------------------------------------------------------------
-void CobraTexture::getTextureRectById( Uint32 lImgId, Vector2f& position, Vector2f& size )
+bool CobraTexture::getTextureRectById( Uint32 lImgId, Vector2f& position, Vector2f& size )
 {
   position = { 0.f, 0.f };
   size = mTexSize;
@@ -251,17 +277,22 @@ void CobraTexture::getTextureRectById( Uint32 lImgId, Vector2f& position, Vector
   //we have no parts, return here
   if (mCols == 1 && mRows == 1)
   {
-    return;
+    return true;
   }
 
-  //FIXME would be faster if i save a vector ot rectangles on setParts ... but ok
-  int maxCells =  mCols * mRows;
-  lImgId =  lImgId % maxCells ; //failsave imgid
 
-  int aColIdx = lImgId  % mCols;
-  int aRowIdx = lImgId  / mCols;
+  lImgId =  lImgId % mTexturePosition.size() ; //failsave imgid
+  position = mTexturePosition.at(lImgId);
+  return true;
 
-  position.x = (float)aColIdx * mTexSize.x;
-  position.y = (float)aRowIdx * mTexSize.y;
+  // moved to setParts and mTexturePosition
+  // int maxCells =  mCols * mRows;
+  // lImgId =  lImgId % maxCells ; //failsave imgid
+  //
+  // int aColIdx = lImgId  % mCols;
+  // int aRowIdx = lImgId  / mCols;
+  //
+  // position.x = (float)aColIdx * mTexSize.x;
+  // position.y = (float)aRowIdx * mTexSize.y;
 
 }

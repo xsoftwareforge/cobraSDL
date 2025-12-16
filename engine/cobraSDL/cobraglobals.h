@@ -105,12 +105,17 @@ typedef struct {
 } Color4f;
 
 typedef struct {
-    Uint32 x, y;
+    U32 x, y;
 } Vector2i;
 
 typedef struct {
     float x, y;
 } Vector2f;
+
+typedef struct {
+    float x, y, w, h;
+} Rectf;
+
 
 typedef struct {
     float x, y, z;
@@ -139,7 +144,7 @@ struct S_Settings
     bool Vsync       = true;
     bool ScaleScreen = true;
     U32 Fsaa         = 0;
-    U32 minDt        = 16;
+    double minDt        = 16.f;
     Vector2i minWindowSize = { 320, 200 };
     const char* Caption;
     const char* Version;

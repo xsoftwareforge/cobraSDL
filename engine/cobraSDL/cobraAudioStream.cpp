@@ -27,7 +27,7 @@
 #endif
 
 #ifdef COBRA_SDL3
-void cobraAudioStream::Update(Uint32 dt)
+void cobraAudioStream::Update(const double& dt)
 {
     if (mInitDone && mPlaying && mLooping)
     {
@@ -136,7 +136,7 @@ bool cobraAudioStream::setGain(float value)
 }
 #else // << SDL3 ----------------------- SDL2 >>
 
-void cobraAudioStream::Update(const Uint32& dt)
+void cobraAudioStream::Update(const double& dt)
 {
     if (mInitDone && mPlaying && mLooping)
     {

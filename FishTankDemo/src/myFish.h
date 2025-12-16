@@ -65,7 +65,7 @@ public:
 
 	}
 
-	virtual void Update(const Uint32& dt)  override
+	virtual void Update(const double& dt)  override
 	{
 		Parent::Update(dt);
 		myFish* f = this;

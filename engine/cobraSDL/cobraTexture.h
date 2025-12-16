@@ -37,6 +37,8 @@
 	#include <SDL2/SDL_opengl.h>
 #endif
 
+#include <vector>
+
 class CobraTexture
 {
 private:
@@ -49,7 +51,7 @@ private:
 	int mRows;
 	int mCols;
 	Vector2f mTexSize = { 0.f, 0.f }; //size of Texture or part if we have rows and or cols
-
+	std::vector<Vector2f> mTexturePosition;
 
 protected:
 public:
@@ -67,7 +69,7 @@ public:
 
 
     void setSize( const int& lW, const int& lH );
-    void getTextureRectById( Uint32 lImgId, Vector2f& position, Vector2f& size );
+    bool getTextureRectById( Uint32 lImgId, Vector2f& position, Vector2f& size );
 
 };
 #endif //_COBRATEXTURE_H_

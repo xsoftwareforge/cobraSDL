@@ -114,7 +114,7 @@ public:
 
 	bool pointCollide(const float& lX, const float& lY);
 
-	virtual void Update(const Uint32& dt) override;
+	virtual void Update(const double& dt) override;
 	virtual void Draw() override;
 
 };//class renderObject

@@ -124,7 +124,7 @@ public:
     bool play();
     bool stop();
     bool resume();
-    void Update(const Uint32& dt) override;
+    void Update(const double& dt) override;
     bool isPlaying() {return mPlaying;}
     void setLooping(bool value) {mLooping = value;}
     bool setGain(float value);

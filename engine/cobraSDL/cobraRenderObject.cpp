@@ -23,11 +23,11 @@
 #include "cobraRenderObject.h"
 
 //--------------------------------------------------------------------------------------
-void cobraRenderObject::Update(const Uint32& dt)
+void cobraRenderObject::Update(const double& dt)
 {
 
 	if (mFramesEnd - mFramesStart > 0){
-		mAnimationTime += dt; 
+		mAnimationTime += (int) dt;
 		if ( mAnimationTime  > mAnimationDelay){
 			if (mFrame + 1 > mFramesEnd)
 				mFrame = mFramesStart;
