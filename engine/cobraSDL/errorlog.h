@@ -9,6 +9,12 @@
 #include <string.h>															// And The String Lib Header
 #endif																		// Then...
 
+// dLog
+#ifdef COBRA_DEBUG
+#define dLog(...) Log(__VA_ARGS__)
+#else
+#define dLog(...) (void)0
+#endif
 
 bool InitErrorLog(const char* log_file, const char* app_name, const char* app_version);	// Initializes The Error Log
 void CloseErrorLog(void);									// Closes The Error Log

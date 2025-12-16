@@ -30,8 +30,10 @@
 #include <assert.h>
 #include <vector>
 #include <time.h>
+#include <algorithm>
 
 #include "cobraMain.h"
+#include "cobraMath.h"
 #include "errorlog.h"
 
 float gFrameTime = 0.f; // we need that Global for timming
@@ -56,6 +58,7 @@ CobraMain::CobraMain() {
 	mSettings.cursorHotSpotY = 0;
 
 	mScreen = NULL;
+	mEngineQuadtree = NULL;
 }
 
 CobraMain::~CobraMain() {
@@ -150,6 +153,9 @@ bool CobraMain::Initialize()
 	Log( "GLVersion : %s\n",glGetString(GL_VERSION));
 	Log("---------------------------------------");
 
+	//mEngineQuadtree init
+	mEngineQuadtree = new CobraQuadtree(mSettings.WorldBounds);
+
 	return true;
 }
 //--------------------------------------------------------------------------------------
@@ -172,6 +178,9 @@ void CobraMain::Deinitialize()
 
 	SAFE_DELETE(mScreen);
 
+	mEngineQuadtree->clear();
+	SAFE_DELETE(mEngineQuadtree);
+
 	CloseErrorLog();
 }
 //--------------------------------------------------------------------------------------
@@ -182,6 +191,7 @@ void CobraMain::Deinitialize()
 void CobraMain::queueObject(CobraBaseObject* lObject)
 {
 	mQueueObjects.push_back(lObject);
+	//not  mEngineQuadtree->insert( static_cast<cobraRenderObject*>(lObject));
 }
 
 /**
@@ -244,15 +254,63 @@ bool CobraMain::toggleFullScreen()
 //--------------------------------------------------------------------------------------
 void CobraMain::Update(const double& dt)
 {
+	mEngineQuadtree->clear(); //rebuild every frame!!
 	for (U32 i = 0; i < mQueueObjects.size(); )
 	{
 		CobraBaseObject* obj = mQueueObjects[i];
 		if (obj)
 			obj->Update(dt);
 
+		// add to quadtree
+		cobraRenderObject* lRenderObj = static_cast<cobraRenderObject*>(obj);
+		if (lRenderObj)
+			mEngineQuadtree->insert( lRenderObj );
+
+
 		if (i < mQueueObjects.size() && mQueueObjects[i] == obj)
 			++i;
 	}
+}
+//--------------------------------------------------------------------------------------
+
+cobraRenderObject* CobraMain::rayCast( const Vector2i& lPos )
+{
+
+	//FIXME CobraMain::rayCast / quadtree needs  to be fixed .... quadtree does not work as expected!!!
+
+	Recti clickArea = {lPos.x, lPos.y, 1, 1};
+
+	// Query the quadtree to get a list of nearby candidates
+	std::vector<cobraRenderObject*> candidates = mEngineQuadtree->retrieve(clickArea);
+
+	dLog("-----------------------------------");
+	dLog("CobraMain::rayCast(%d,%d) candidates count: %d", lPos.x, lPos.y, candidates.size());
+
+	//sort them by layer:
+	std::sort(candidates.begin(), candidates.end(),
+			  [](const cobraRenderObject* a, const cobraRenderObject* b) {
+				  // return a->getLayer() < b->getLayer(); // Sorts ASCENDING (lowest layer first)
+					return a->getLayer() > b->getLayer(); // Sorts DESCENDING (highest layer first)
+			  }
+	);
+
+	for (auto it = candidates.rbegin(); it != candidates.rend(); ++it) {
+		cobraRenderObject* hit = *it;
+		Recti hitBounds = hit->getRecti();
+
+		dLog("\t compare %d,%d,%d,%d with %d,%d,%d,%d"
+			, clickArea.x,clickArea.y,clickArea.w,clickArea.h
+			, hitBounds.x,hitBounds.y,hitBounds.w,hitBounds.h
+		);
+
+		if (checkAABBIntersection(clickArea, hitBounds)) {
+			return hit;
+		}
+	}
+	dLog("-----------------------------------");
+
+	return NULL;
+
 }
 //--------------------------------------------------------------------------------------
 void CobraMain::Draw() {
@@ -337,8 +395,8 @@ void CobraMain::Execute()
 				SDL_GetMouseState(&lX, &lY);
 				lX /= mScreen->getScaleX();
 				lY /= mScreen->getScaleY();
-				mAppStatus.MouseX = (int)lX;
-				mAppStatus.MouseY = (int)lY;
+				mAppStatus.MouseX = (S32)lX;
+				mAppStatus.MouseY = (S32)lY;
 				break;
 			case SDL_EVENT_KEY_UP:
 			case SDL_EVENT_KEY_DOWN:

@@ -40,6 +40,7 @@ set(ENGINE_SOURCES
     ${ENGINE_DIR}/cobraRenderObject.cpp
     ${ENGINE_DIR}/cobraBitmapFont.cpp
     ${ENGINE_DIR}/cobraAudioStream.cpp
+    ${ENGINE_DIR}/cobraQuadtree.cpp
 )
 
 set(SDL_TARGET "")

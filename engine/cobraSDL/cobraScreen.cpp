@@ -119,7 +119,7 @@
 
 	bool CobraScreen::toggleFullScreen()
 	{
-		Uint32 windowFlags = SDL_GetWindowFlags(mWindow);
+		S32 windowFlags = SDL_GetWindowFlags(mWindow);
 		bool isFullscreen =
 		#ifdef COBRA_SDL3
 			(windowFlags & SDL_WINDOW_FULLSCREEN) != 0;
@@ -131,7 +131,7 @@
 		#ifdef COBRA_SDL3
 		bool lResultBool = SDL_SetWindowFullscreen(mWindow, targetFullscreen);
 		#else //SDL2
-		Uint32 mode = targetFullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
+		S32 mode = targetFullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
 		bool lResultBool = (SDL_SetWindowFullscreen(mWindow, mode) == 0);
 		#endif
 
@@ -175,7 +175,7 @@
 	//-------------------------------------------------------------------------------
 	bool CobraScreen::init()
 	{
-		Uint32 sdlflags = mScreenFlags;
+		S32 sdlflags = mScreenFlags;
 		if (mFullScreen) {
 		#ifdef COBRA_SDL3
 			sdlflags |= SDL_WINDOW_FULLSCREEN;
@@ -263,7 +263,7 @@
 		return true;
 	}
 	//-------------------------------------------------------------------------------
-	bool CobraScreen::updateWindowSize(Uint32 lWidth, Uint32 lHeight)
+	bool CobraScreen::updateWindowSize(S32 lWidth, S32 lHeight)
 	{
 		//************ DEFAULT VM_OPENGL2D ********
 		if (mScreenMode == VM_OPENGL2D) {
@@ -513,12 +513,12 @@ bool CobraScreen::loadDefaultShader()
 //-------------------------------------------------------------------------------
 bool CobraScreen::uglyDraw2DStretch (
 		CobraTexture* limg,
-		const Uint32& limgId,
+		const S32& limgId,
 		const float& lx,
 		const float& ly,
 		const float& lz,
-		const Uint32& lw,
-		const Uint32& lh,
+		const S32& lw,
+		const S32& lh,
 		const float& lrot,
 		const bool& lflipX,
 		const bool& lflipY,

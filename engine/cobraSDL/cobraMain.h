@@ -41,6 +41,7 @@
 #include "cobraRenderObject.h"
 #include "cobraBitmapFont.h"
 #include "cobraAudioStream.h"
+#include "cobraQuadtree.h"
 
 
 
@@ -53,6 +54,8 @@ private:
 	std::vector<CobraTexture*> mTextures;
 	std::vector<CobraBaseObject*> mQueueObjects;
 	std::vector<CobraBaseObject*> mDeletedObjects;
+
+	CobraQuadtree* mEngineQuadtree;
 
 	S_AppStatus mAppStatus;
 
@@ -86,6 +89,9 @@ public:
 
 	bool queueDelete(CobraBaseObject* lObject); //<< this rock :D
 
+	CobraQuadtree* GetQuadtree() { return mEngineQuadtree; }
+
+	cobraRenderObject* rayCast( const Vector2i& lPos );
 
 	void Draw();
 
@@ -103,11 +109,11 @@ public:
 
 	std::vector<CobraBaseObject*> getQueueObjects() { return mQueueObjects; }
 
-	float getFPS() {return mFPS;}
+	float getFPS() const {return mFPS;}
 
 	void  setPause(bool value) {mAppStatus.Paused=value;}
-	bool  togglePause() { mAppStatus.Paused = !mAppStatus.Paused; return mAppStatus.Paused;}
-	bool  getPause(){ return mAppStatus.Paused;}
+	bool  togglePause()  { mAppStatus.Paused = !mAppStatus.Paused; return mAppStatus.Paused;}
+	bool getPause() const { return mAppStatus.Paused;}
 };// class
 
 #endif //#ifndef _COBRAMAIN_H_

@@ -33,12 +33,12 @@
 
 struct DrawParams2D {
 	CobraTexture* image = NULL;
-	Uint32 imgId = 0;
+	S32 imgId = 0;
 	float x = 0.0f;
 	float y = 0.0f;
 	float z = 0.0f;
-	Uint32 w = 0;
-	Uint32 h = 0;
+	S32 w = 0;
+	S32 h = 0;
 	float rot = 0.0f;
 	bool flipX = false;
 	bool flipY = false;
@@ -62,23 +62,23 @@ private:
 	SDL_Window* mWindow;
 	SDL_GLContext mGL_Context;
 	VideoMode mScreenMode;
-	Uint32  _mWidth;
-	Uint32  _mHeight;
-	Uint32  _mCenterX;
-	Uint32  _mCenterY;
-	Uint32  mColor_depth;
+	S32  _mWidth;
+	S32  _mHeight;
+	S32  _mCenterX;
+	S32  _mCenterY;
+	S32  mColor_depth;
 	bool mFullScreen;
 	bool mVsync;
 	bool mScaleScreen;
 	float mScaleX, mScaleY;
 	const char* mCaption;
-	Uint32  mFsaa;
+	S32  mFsaa;
 	Vector2i mMinWindowSize;
 
 
 	bool mSDLVideoFailed;
 	bool mShaderFailed;
-	Uint32 mScreenFlags;
+	S32 mScreenFlags;
 
 	// hackfest
 	GLuint mDefaultShaderProgram;
@@ -99,17 +99,17 @@ public:
 	bool getVideoFailed() { return mSDLVideoFailed; }
 	bool prepareMode(const S_Settings& lSettings );
 	bool init();
-	bool updateWindowSize(Uint32 lWidth, Uint32 lHeight);
+	bool updateWindowSize(S32 lWidth, S32 lHeight);
 	bool setCaption(const char* lCaption);
 	bool setIcon(const char* lFilename);
 	bool setCursor(const char* lFilename,  int hot_x = 0, int hot_y = 0);
 
-	void setWidth(Uint32 value)  { _mWidth =  value; _mCenterX = (Uint32)(_mWidth/2.f); }
-	void setHeight(Uint32 value) { _mHeight = value; _mCenterY = (Uint32)(_mHeight/2.f);}
-	Uint32  getWidth()		 const { return _mWidth; }
-	Uint32  getHeight()	 const { return _mHeight; }
-	Uint32  getCenterX()	 const { return _mCenterX; }
-	Uint32  getCenterY()	 const { return _mCenterY; }
+	void setWidth(S32 value)  { _mWidth =  value; _mCenterX = (S32)(_mWidth/2.f); }
+	void setHeight(S32 value) { _mHeight = value; _mCenterY = (S32)(_mHeight/2.f);}
+	S32  getWidth()		 const { return _mWidth; }
+	S32  getHeight()	 const { return _mHeight; }
+	S32  getCenterX()	 const { return _mCenterX; }
+	S32  getCenterY()	 const { return _mCenterY; }
 
 	float   getScaleX() {return mScaleX;}
 	float	getScaleY() {return mScaleY;}
@@ -117,7 +117,7 @@ public:
 	bool getFullScreen() const { return mFullScreen; }
 	bool getVsync()		 const { return mVsync; }
 	void setVSync(const bool& lEnabled);
-	Uint32  getFsaa()		 const { return mFsaa; }
+	S32  getFsaa()		 const { return mFsaa; }
 
     bool toggleFullScreen();
 
@@ -131,12 +131,12 @@ public:
 	//wrapper for draw2D with ugly call ... parameters got added and added over time
 	bool uglyDraw2DStretch(
 		CobraTexture* limg,
-		const Uint32& limgId,
+		const S32& limgId,
 		const float& lx,
 		const float& ly,
 		const float& lz,
-		const Uint32& lw,
-		const Uint32& lh,
+		const S32& lw,
+		const S32& lh,
 		const float& lrot,
 		const bool& lflipX,
 		const bool& lflipY,

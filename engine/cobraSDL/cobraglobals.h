@@ -96,29 +96,33 @@ typedef unsigned int   UTF32;       ///< Compiler independent 32 bit Unicode enc
 //------------------------------------------------------------------------------
 //------------------------------------- EnhancedTypes
 typedef struct {
-    float position[3]; // X, Y, Z
-    float texCoord[2]; // U, V
+    F32 position[3]; // X, Y, Z
+    F32 texCoord[2]; // U, V
 } Vertex;
 
 typedef struct {
-    float r,g,b,a;
+    F32 r,g,b,a;
 } Color4f;
 
 typedef struct {
-    U32 x, y;
+    S32 x, y;
 } Vector2i;
 
 typedef struct {
-    float x, y;
+    F32 x, y;
 } Vector2f;
 
 typedef struct {
-    float x, y, w, h;
+    F32 x, y, w, h;
 } Rectf;
+
+typedef struct {
+    S32 x, y, w, h;
+} Recti;
 
 
 typedef struct {
-    float x, y, z;
+    F32 x, y, z;
 } Vector3f;
 
 //-------------------------------------- game parameter sructs
@@ -131,8 +135,8 @@ typedef struct
     bool Paused;
     bool MouseFocus;
     bool KeyboardFocus;
-    int  MouseX;
-    int  MouseY;
+    S32  MouseX;
+    S32  MouseY;
 }
 S_AppStatus;
 
@@ -150,8 +154,9 @@ struct S_Settings
     const char* Version;
     const char* IconFilename;
     const char* CursorFilename;
-    int cursorHotSpotX = 0;
-    int cursorHotSpotY = 0;
+    S32 cursorHotSpotX = 0;
+    S32 cursorHotSpotY = 0;
+    Recti WorldBounds = { -2000, -2000, 4000, 4000 };
 
 } ;
 

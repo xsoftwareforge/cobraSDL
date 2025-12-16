@@ -38,6 +38,7 @@
 #include "main.h"
 #include <assert.h>
 #include <vector>
+#include <algorithm>
 #include "globals.h"
 #include "myFish.h"
 #include "GuiFishLabel.h"
@@ -66,29 +67,6 @@ DemoGame::DemoGame() {
 bool DemoGame::Initialize() {
 	if (!Parent::Initialize()) return false;
 
-// #ifdef COBRA_SDL3
-// 	Log("---------------------------------------");
-// 	//experimenting SDL_GetCPUCount
-// 	Log("CPU Cores: %d with %dbytes cache, %dMiB RAM."
-// 		, SDL_GetNumLogicalCPUCores(), SDL_GetCPUCacheLineSize()
-// 		, SDL_GetSystemRAM());
-//
-//     // display
-// 	SDL_DisplayID lDisplayID = SDL_GetDisplayForWindow(getScreen()->getWindow());
-// 	const SDL_DisplayMode *  lDM = new SDL_DisplayMode();
-// 	// SDL_GetDesktopDisplayMode
-// 	lDM = SDL_GetCurrentDisplayMode(lDisplayID);
-// 	if (!lDM) {
-// 		Log("SDL failed to get Displaymode: %s", SDL_GetError());
-// 		lDM = SDL_GetDesktopDisplayMode(lDisplayID);
-// 	}
-// 	if (lDM)
-// 		Log("Display (%d) resolution: %dx%d, refresh rate: %6.2f)", lDisplayID, lDM->w, lDM->h, lDM->refresh_rate);
-// 	else
-// 		Log("SDL failed to get DesktopMode: %s", SDL_GetError());
-//
-// 	Log("---------------------------------------");
-// #endif //COBRA_SDL3
 
 
 	//load a texture - cobra main cares about destroying them 
@@ -378,27 +356,44 @@ void DemoGame::Update(const double& dt)
 }
 //--------------------------------------------------------------------------------------
 // An optimized version of Bubble Sort
+// void DemoGame::sortFishes()
+// {
+//     int n = mFishes.size();
+// 	if (n < 2)
+// 		return;
+//
+//     bool swapped;
+//
+//     for (int i = 0; i < n - 1; i++) {
+//         swapped = false;
+//         for (int j = 0; j < n - i - 1; j++) {
+//             if (mFishes[j]->getLayer() > mFishes[j + 1]->getLayer()) {
+//                 std::swap(mFishes[j], mFishes[j+1] );
+//                 swapped = true;
+//             }
+//         }
+//
+//         // If no two elements were swapped, then break
+//         if (!swapped)
+//             break;
+//     }
+// }
 void DemoGame::sortFishes()
 {
-    int n = mFishes.size();
-	if (n < 2)
+	// Check size is good practice, but std::sort handles empty/small lists efficiently anyway
+	if (mFishes.size() < 2)
 		return;
 
-    bool swapped;
+	// Use std::sort to efficiently sort the vector of pointers
+	// We use a lambda function to define the custom comparison logic based on getLayer()
+	std::sort(mFishes.begin(), mFishes.end(),
+			  [](const myFish* a, const myFish* b) {
+				  // This returns true if 'a' has a smaller layer than 'b', sorting them in ASCENDING order.
+				  return a->getLayer() < b->getLayer();
+			  }
+	);
 
-    for (int i = 0; i < n - 1; i++) {
-        swapped = false;
-        for (int j = 0; j < n - i - 1; j++) {
-            if (mFishes[j]->getLayer() > mFishes[j + 1]->getLayer()) {
-                std::swap(mFishes[j], mFishes[j+1] );
-                swapped = true;
-            }
-        }
-
-        // If no two elements were swapped, then break
-        if (!swapped)
-            break;
-    }
+	// The vector mFishes is now sorted by layer.
 }
 //--------------------------------------------------------------------------------------
 void DemoGame::onChallengeKey()
@@ -528,6 +523,36 @@ void DemoGame::onMouseButtonEvent(SDL_MouseButtonEvent event)
 		switch (button)
 		{
 			case SDL_BUTTON_LEFT:
+				// FIXME Quadtree
+				// GetQuadtree()->clear();
+				// for (auto& obj_ptr : mFishes) {
+				// 	GetQuadtree()->insert(obj_ptr);
+				// }
+				// myFish* clickedFish = static_cast<myFish*>(
+				// 	rayCast(Vector2i{getStatus().MouseX, getStatus().MouseY}));
+				// if (clickedFish)
+				// {
+				// 	//remove from render/updatequeue and add it to delete
+				// 	if (!queueDelete(clickedFish))
+				// 		Log("FAILED TO DELETE FROM QUEUE!!!!!!!!!!!!!!!!!");
+				// 	else {
+				// 		// Find the iterator pointing to the object we want to remove
+				// 		auto it = std::find(mFishes.begin(), mFishes.end(), clickedFish);
+    //
+				// 		// Make sure we actually found it before erasing
+				// 		if (it != mFishes.end()) {
+				// 			mFishes.erase(it); // Erase using the iterator
+				// 		} else {
+				// 			Log("ERROR: Did not find fish in mFishes vector for removal!");
+				// 		}
+    //
+				// 		mPling->play();
+				// 		updateFishCounter();
+				// 	}
+				// } else {
+				// 	Log("No fish found at: %d,%d", getStatus().MouseX, getStatus().MouseY);
+				// }
+
 				sortFishes(); //sort by layer
 				static std::vector<myFish *>::iterator curObj;
 				for (curObj=mFishes.begin(); curObj!=mFishes.end(); ++curObj) {

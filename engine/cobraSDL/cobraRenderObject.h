@@ -39,20 +39,20 @@
 class cobraRenderObject : public CobraBaseObject {
 
 private:
-	float mX,mY,mLayer, mRotation;
-	int mWidth, mHeight;
+	F32 mX,mY,mLayer, mRotation;
+	S32 mWidth, mHeight;
 	CobraTexture* mTexture;
 	CobraScreen* mScreen;
-	float mSpeed, mDirX, mDirY;
+	F32 mSpeed, mDirX, mDirY;
 	bool mFlipX, mFlipY;
-	int mFrame; //Textureframe
-	int mFramesStart, mFramesEnd;
-	int mAnimationDelay;
-	int mAnimationTime; 
+	S32 mFrame; //Textureframe
+	S32 mFramesStart, mFramesEnd;
+	S32 mAnimationDelay;
+	S32 mAnimationTime;
 
 
 public:
-	cobraRenderObject(CobraTexture* lTexture, CobraScreen* lScreen, int framesStart = 0, int framesEnd = 0)
+	cobraRenderObject(CobraTexture* lTexture, CobraScreen* lScreen, S32 framesStart = 0, S32 framesEnd = 0)
 	{
 		CobraBaseObject();
 		mTexture = lTexture;
@@ -79,40 +79,40 @@ public:
 	virtual ~cobraRenderObject() {};
 	CobraScreen* getScreen() { return mScreen; }
 	CobraTexture* getTexture() { return mTexture; }
-	float getX() {return mX; }
-	float getY() {return mY; }
-	int	  getWidth() { return mWidth; }
-	int	  getHeight() { return mHeight; }
-	float getRotation() {return mRotation; }
-	float getLayer() {return mLayer; }
-	float getSpeed() { return mSpeed; }
-	float getDirX() {return mDirX; }
-	float getDirY() {return mDirY; }
-	bool  getFlipX() { return mFlipX; }
-	bool  getFlipY() { return mFlipY; }
-	int   getFramesStart()  { return mFramesStart; }
-	int   getFramesEnd()  { return mFramesEnd; }
-	int   getAnimationDelay()  { return mAnimationDelay; }
-
+	F32 getX() const {return mX; }
+	F32 getY() const {return mY; }
+	S32 getWidth() const { return mWidth; }
+	S32 getHeight() const { return mHeight; }
+	Recti getRecti() const { return Recti {(S32)mX, (S32)mY, mWidth, mHeight }; }
+	F32 getRotation() const {return mRotation; }
+	F32 getLayer() const {return mLayer; }
+	F32 getSpeed() const { return mSpeed; }
+	F32 getDirX() const {return mDirX; }
+	F32 getDirY() const {return mDirY; }
+	bool  getFlipX() const { return mFlipX; }
+	bool  getFlipY() const { return mFlipY; }
+	S32   getFramesStart() const { return mFramesStart; }
+	S32   getFramesEnd() const { return mFramesEnd; }
+	S32   getAnimationDelay() const { return mAnimationDelay; }
  
-	void setX(const float& x) { this->mX = x; }
-	void setY(const float& y) { this->mY = y; }
-	void setWidth(const int& w) { mWidth = w; }
-	void setHeight(const int& h) { mHeight = h; }
-	void setPos(const float& x, const float& y) { mX = x; mY = y; }
-	void setRotation(const float& rotation) { this->mRotation = rotation; }
-	void setLayer(const float& layer) { this->mLayer = layer; }
-	void setSpeed(const float& speed) { this->mSpeed = speed; }
-	void setDirX(const float& dirX) { this->mDirX = dirX; }
-	void setDirY(const float& dirY) { this->mDirY = dirY; }
+	void setX(const F32& x) { this->mX = x; }
+	void setY(const F32& y) { this->mY = y; }
+	void setWidth(const S32& w) { mWidth = w; }
+	void setHeight(const S32& h) { mHeight = h; }
+	void setPos(const F32& x, const F32& y) { mX = x; mY = y; }
+	void setRotation(const F32& rotation) { this->mRotation = rotation; }
+	void setLayer(const F32& layer) { this->mLayer = layer; }
+	void setSpeed(const F32& speed) { this->mSpeed = speed; }
+	void setDirX(const F32& dirX) { this->mDirX = dirX; }
+	void setDirY(const F32& dirY) { this->mDirY = dirY; }
 	void setFlipX(bool flipX) { this->mFlipX = flipX; }
 	void setFlipY(bool flipY) { this->mFlipY = flipY; }
-	void setFramesStart(const int& framesStart)  { mFramesStart = framesStart; }
-	void setFramesEnd( const int& framesEnd)  { mFramesEnd = framesEnd; }
-	void setAnimationDelay( int animationDelay)  { mAnimationDelay = animationDelay; }
+	void setFramesStart(const S32& framesStart)  { mFramesStart = framesStart; }
+	void setFramesEnd( const S32& framesEnd)  { mFramesEnd = framesEnd; }
+	void setAnimationDelay( S32 animationDelay)  { mAnimationDelay = animationDelay; }
 	void setTexture( CobraTexture* texture)  { mTexture = texture; }
 
-	bool pointCollide(const float& lX, const float& lY);
+	bool pointCollide(const F32& lX, const F32& lY);
 
 	virtual void Update(const double& dt) override;
 	virtual void Draw() override;

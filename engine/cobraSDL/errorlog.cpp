@@ -35,7 +35,6 @@
 static FILE *ErrorLog;								// The File For Error Logging
 static char gLogFilePath[512] = {0};                // Remember where we write
 
-
 // Code
 int Log(const char *szFormat, ...)						// Add A Line To The Log
 {
