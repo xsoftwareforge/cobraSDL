@@ -188,11 +188,13 @@ void CobraTexture::bindOpenGL(SDL_Surface* lSurface)
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
 
+#ifndef __EMSCRIPTEN__
   if (mUseAnisitropy) {
     GLfloat max_anisotropy;
     glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &max_anisotropy);
     glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, (max_anisotropy > 8.0f) ? 8.0f : max_anisotropy);
   }
+#endif
 
   // Upload using standard WebGL formats
   // internalFormat: GL_RGBA8, format: GL_RGBA

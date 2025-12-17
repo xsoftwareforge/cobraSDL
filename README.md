@@ -25,6 +25,14 @@ Notes:
     cmake -DCMAKE_TOOLCHAIN_FILE=/usr/lib/emscripten/cmake/Modules/Platform/Emscripten.cmake -S . -B build_web
     cmake --build build_web
 
+    # setup enviroment (bash)
+    source /etc/profile.d/emscripten.sh
+    # from cobraSDL directory:
+    cd FishTankDemo
+    emrun index.html . 
+    
+
+    
 
 ### Adding a new demo/game to CMake
 1. Create your game sources under a new folder (e.g. `MyGame/src/main.cpp`).

@@ -163,12 +163,22 @@
 	void CobraScreen::setVSync(const bool& lEnabled)
 	{
 		mVsync = lEnabled;
+		#ifdef __EMSCRIPTEN__
+		// On Web, ALWAYS use 1.
+		// This uses requestAnimationFrame, matches monitor Hz, and kills the warning.
+		SDL_GL_SetSwapInterval(1);
+		Log("Emscripten: Forced VSync (requestAnimationFrame) enabled for performance.\n");
+		#else
+		// Desktop behavior remains unchanged
 		if (!mVsync) {
 			SDL_GL_SetSwapInterval(0);
-			Log("Vertical sync is disabled.");
+			Log("Vertical sync is disabled.\n");
 		} else {
-			Log("Vertical sync is enabled.");
+			SDL_GL_SetSwapInterval(1);
+			Log("Vertical sync is enabled.\n");
 		}
+		#endif
+
 	}
 	//-------------------------------------------------------------------------------
 	bool  CobraScreen::prepareMode(const S_Settings& lSettings )
@@ -251,8 +261,8 @@
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
 			// Smoothing (Optional)
-			glEnable(GL_LINE_SMOOTH);
-			glHint(GL_LINE_SMOOTH_HINT, GL_NICEST);
+			// glEnable(GL_LINE_SMOOTH);
+			// glHint(GL_LINE_SMOOTH_HINT, GL_NICEST);
 
 
 		} else if (mScreenMode == VM_OPENGL) {

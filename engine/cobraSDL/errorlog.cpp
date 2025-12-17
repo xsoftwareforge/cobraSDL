@@ -51,7 +51,8 @@ int Log(const char *szFormat, ...)						// Add A Line To The Log
 		fflush(ErrorLog);							// And Ensure The Line Is Written, The Log Must Be Quick
 	}
 
-	SDL_Log("%s", targetStr);
+	// SDL_Log("%s", targetStr);
+	printf("%s", targetStr);
 
 	return 0;										// And Return A Ok
 }

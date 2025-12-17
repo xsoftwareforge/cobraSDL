@@ -27,6 +27,10 @@
 	#include <SDL2/SDL.h>
 #endif
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 #include <assert.h>
 #include <vector>
 #include <time.h>
@@ -74,7 +78,9 @@ CobraMain* CobraMain::Instance() {
 //--------------------------------------------------------------------------------------
 bool CobraMain::Initialize()
 {
+#ifndef __EMSCRIPTEN__
 	InitErrorLog("cobraSDL.log",this->mSettings.Caption,this->mSettings.Version);
+#endif
 #ifdef COBRA_SDL3
 	Log("Running on SDL3\n");
 #else
@@ -130,7 +136,7 @@ bool CobraMain::Initialize()
 	Log("---------------------------------------");
 #ifdef COBRA_SDL3 //port back to SDL2 or not it's
 	//experimenting SDL_GetCPUCount
-	Log("CPU Cores: %d with %dbytes cache, %dMiB RAM."
+	Log("CPU Cores: %d with %dbytes cache, %dMiB RAM.\n"
 	, SDL_GetNumLogicalCPUCores(), SDL_GetCPUCacheLineSize()
 	, SDL_GetSystemRAM());
 
@@ -139,13 +145,13 @@ bool CobraMain::Initialize()
 	const SDL_DisplayMode *  lDM = new SDL_DisplayMode();
 	lDM = SDL_GetCurrentDisplayMode(lDisplayID);
 	if (!lDM) {
-		Log("SDL failed to get Displaymode: %s", SDL_GetError());
+		Log("SDL failed to get Displaymode: %s\n", SDL_GetError());
 		lDM = SDL_GetDesktopDisplayMode(lDisplayID);
 	}
 	if (lDM)
-		Log("Display (%d) resolution: %dx%d, refresh rate: %6.2f)", lDisplayID, lDM->w, lDM->h, lDM->refresh_rate);
+		Log("Display (%d) resolution: %dx%d, refresh rate: %6.2f)\n", lDisplayID, lDM->w, lDM->h, lDM->refresh_rate);
 	else
-		Log("SDL failed to get DesktopMode: %s", SDL_GetError());
+		Log("SDL failed to get DesktopMode: %s\n", SDL_GetError());
 #endif
 
 	Log( "Renderer  : %s\n",glGetString(GL_RENDERER));
@@ -337,9 +343,36 @@ void CobraMain::Draw() {
 }
 //--------------------------------------------------------------------------------------
 #ifdef __EMSCRIPTEN__
-#include <emscripten.h>
+
+void HandleAudioResume() {
+	// This JavaScript snippet checks if the context is suspended and resumes it.
+	// In SDL, the AudioContext is usually stored on the 'Module' or 'SDL2' object.
+	MAIN_THREAD_EM_ASM({
+		if (typeof SDL2 !== 'undefined' && SDL2.audioContext && SDL2.audioContext.state === 'suspended') {
+			SDL2.audioContext.resume().then(() => {
+				console.log('AudioContext resumed successfully!');
+			});
+		}
+		// If using SDL3 or a different wrapper:
+		if (window.audioContext && window.audioContext.state === 'suspended') {
+			window.audioContext.resume();
+		}
+	});
+}
+
 // This wrapper bridges the C-style callback to your C++ class instance
-void emscripten_loop_wrapper(void* arg) {
+void emscripten_loop_wrapper(void* arg)
+{
+	// On the first mouse click or key press, try to resume
+	static bool audioResumed = false;
+	if (!audioResumed) {
+		// Check for any SDL input event
+		SDL_Event event;
+		if (SDL_PeepEvents(&event, 1, SDL_PEEKEVENT, SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_EVENT_KEY_DOWN) > 0) {
+			HandleAudioResume();
+			audioResumed = true;
+		}
+	}
 	CobraMain* app = static_cast<CobraMain*>(arg);
 	app->IterateFrame();
 }
@@ -359,6 +392,7 @@ void CobraMain::Execute() {
 	#ifdef __EMSCRIPTEN__
 	// 0 = use requestAnimationFrame, 1 = simulate infinite loop
 	emscripten_set_main_loop_arg(emscripten_loop_wrapper, this, 0, 1);
+	emscripten_set_main_loop_timing(EM_TIMING_RAF, 1); //force RAF
 	#else
 	while (mRunning) {
 		IterateFrame();
