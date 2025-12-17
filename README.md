@@ -18,9 +18,8 @@ Notes:
   - TicTacToe: `TickTacToe/bin/TicTacToe_Debug_SDL<2|3>.x86_64` or `TickTacToe/bin/TicTacToe_Release_SDL<2|3>.x86_64`
 - To use the bundled SDL3 source in `cobraSDL/SDL`, configure with `-DCOBRA_SDL_VERSION=3 -DCOBRA_USE_BUNDLED_SDL3=ON`.
 
-### Build with Emscripten on Arch Linux using bash
+### Build with Emscripten on (Arch) Linux 
     
-    source /etc/profile.d/emscripten.sh
     cmake -DCMAKE_TOOLCHAIN_FILE=/usr/lib/emscripten/cmake/Modules/Platform/Emscripten.cmake -S . -B build_web
     cmake --build build_web
 
