@@ -438,7 +438,6 @@ const char* fragmentShaderSource = GLSL_VERSION
 // --- Add Gamma Correction Step Here ---
 // Approximate conversion from sRGB (file) to Linear RGB (math space)
 "    texColor.rgb = pow(texColor.rgb, vec3(2.2)); \n"
-
 "    if (texColor.a <= uAlphaThreshold) {\n"
 "        discard;\n"
 "    }\n"

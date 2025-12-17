@@ -1,10 +1,12 @@
 # cobraSDL
+- Engine compiled and linked by the projects 
+- Selective SDL2 or SDL3 implemented
+- Desktop mode with glew loader
+- WebGL with Emscripten 
 
-## Simple SDL/OpenGL "Game" Engine using SDL2 or SDL3
 ### Two Demo Games are included: 
 - FishTankDemo. Press space to start and when the number of fishes target is reached press space again to finish.
 - TicTacToeDemo. 
-
 
 
 ### Build with CMake (SDL2 or SDL3)
@@ -14,8 +16,8 @@
 Notes:
 - The engine is built as `cobraSDL_engine`. Demos are optional: `BUILD_FISHTANK_DEMO` (ON by default) and `BUILD_TICTACTOE_DEMO` (ON by default).
 - Executables are placed next to their assets:
-  - FishTank: `FishTankDemo/bin/FishTankDemo_Debug_SDL<2|3>.x86_64` or `FishTankDemo/bin/FishTankDemo_Release_SDL<2|3>.x86_64`
-  - TicTacToe: `TickTacToe/bin/TicTacToe_Debug_SDL<2|3>.x86_64` or `TickTacToe/bin/TicTacToe_Release_SDL<2|3>.x86_64`
+  - FishTank: `FishTankDemo/FishTankDemo_Debug_SDL<2|3>.x86_64` or `FishTankDemo/FishTankDemo_Release_SDL<2|3>.x86_64`
+  - TicTacToe: `TickTacToe/TicTacToe_Debug_SDL<2|3>.x86_64` or `TickTacToe/TicTacToe_Release_SDL<2|3>.x86_64`
 - To use the bundled SDL3 source in `cobraSDL/SDL`, configure with `-DCOBRA_SDL_VERSION=3 -DCOBRA_USE_BUNDLED_SDL3=ON`.
 
 ### Build with Emscripten on (Arch) Linux 
@@ -26,28 +28,46 @@ Notes:
 
 ### Adding a new demo/game to CMake
 1. Create your game sources under a new folder (e.g. `MyGame/src/main.cpp`).
-2. In `CMakeLists.txt`, add an option and target similar to:
-   ```cmake
-    option(BUILD_MYGAME "Build MyGame demo" ON)
-    if (BUILD_MYGAME)
-        # Define the base directory for MyGame to keep the code clean
-        set(MYGAME_DIR "${CMAKE_CURRENT_SOURCE_DIR}/MyGame")
-        
-        add_executable(MyGame ${MYGAME_DIR}/src/main.cpp)
-        target_include_directories(MyGame PRIVATE ${MYGAME_DIR})
+2. Assuming you put you assets int to MyGame/assets/
+3. In `CMakeLists.txt`, add after # --- Directories ---
+    ```cmake
+    # --- Directories ---
+    set(MyGame_DIR "${MyGame_DIR}/TickTacToe")
+    ```
+4. In `CMakeLists.txt`, add after at the bottom of the File 
+    ```cmake
+    option(BUILD_MYGAME_DEMO "Build the MyGame demo game" ON)
+
+    if (BUILD_MYGAME_DEMO)
+        set(MyGame_SOURCES ${MyGame_DIR}/src/main.cpp)
+        add_executable(MyGame ${MyGame_SOURCES})
+
+        target_include_directories(MyGame PRIVATE ${MyGame_DIR})
         target_link_libraries(MyGame PRIVATE cobraSDL_engine)
-        
-        set_target_properties(MyGame PROPERTIES
-            # Use a single generic property to handle all configurations automatically
-            # Puts output into MyGame/bin/
-            RUNTIME_OUTPUT_DIRECTORY   "${MYGAME_DIR}/bin"
-            
-            # Use static name and generator expression for config
-            # Result: "MyGame_Debug_SDL2.x86_64" or "MyGame_Release_SDL3.x86_64" etc.
-            OUTPUT_NAME "MyGame_$<CONFIG>_SDL${COBRA_SDL_VERSION}.x86_64"
-        )
-    endif()   
-   
-   ```
-3. Configure/build as usual; your new binary will be placed next to its assets in `MyGame/Debug` or `MyGame/Release`.
+
+        if(EMSCRIPTEN)
+            set_target_properties(MyGame PROPERTIES
+                SUFFIX ".html"
+                OUTPUT_NAME "index"
+                RUNTIME_OUTPUT_DIRECTORY "${MyGame_DIR}"
+            )
+
+            target_link_options(MyGame PRIVATE
+                "-sUSE_SDL=${COBRA_SDL_VERSION}"
+                "-sMAX_WEBGL_VERSION=2"
+                "-sMIN_WEBGL_VERSION=2"
+                "--preload-file=${MyGame_DIR}/assets@assets"
+                "-sALLOW_MEMORY_GROWTH=1"
+                "-sNO_EXIT_RUNTIME=1"
+            )
+        else()
+            # Standard Native Desktop Properties
+            set_target_properties(MyGame PROPERTIES
+                RUNTIME_OUTPUT_DIRECTORY "${MyGame_DIR}"
+                OUTPUT_NAME "MyGame_$<CONFIG>_SDL${COBRA_SDL_VERSION}.x86_64"
+            )
+        endif()
+
+    ```
+5. Configure/build as usual; your new binary will be placed next to its assets in `MyGame/` or `MyGame/`.
 
