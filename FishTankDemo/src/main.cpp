@@ -133,9 +133,10 @@ bool DemoGame::Initialize() {
 	mLabel2->setLayer(0.f); //push to front
 	queueObject(mLabel2);
 
+#ifndef __EMSCRIPTEN__ //FIXME XXTH_TEST
 	mLabel1->setVisible(false);
 	mLabel2->setVisible(false);
-
+#endif
 
 	// ************ SOUNDS ******************
 	//test audio
@@ -523,35 +524,6 @@ void DemoGame::onMouseButtonEvent(SDL_MouseButtonEvent event)
 		switch (button)
 		{
 			case SDL_BUTTON_LEFT:
-				// FIXME Quadtree
-				// GetQuadtree()->clear();
-				// for (auto& obj_ptr : mFishes) {
-				// 	GetQuadtree()->insert(obj_ptr);
-				// }
-				// myFish* clickedFish = static_cast<myFish*>(
-				// 	rayCast(Vector2i{getStatus().MouseX, getStatus().MouseY}));
-				// if (clickedFish)
-				// {
-				// 	//remove from render/updatequeue and add it to delete
-				// 	if (!queueDelete(clickedFish))
-				// 		Log("FAILED TO DELETE FROM QUEUE!!!!!!!!!!!!!!!!!");
-				// 	else {
-				// 		// Find the iterator pointing to the object we want to remove
-				// 		auto it = std::find(mFishes.begin(), mFishes.end(), clickedFish);
-    //
-				// 		// Make sure we actually found it before erasing
-				// 		if (it != mFishes.end()) {
-				// 			mFishes.erase(it); // Erase using the iterator
-				// 		} else {
-				// 			Log("ERROR: Did not find fish in mFishes vector for removal!");
-				// 		}
-    //
-				// 		mPling->play();
-				// 		updateFishCounter();
-				// 	}
-				// } else {
-				// 	Log("No fish found at: %d,%d", getStatus().MouseX, getStatus().MouseY);
-				// }
 
 				sortFishes(); //sort by layer
 				static std::vector<myFish *>::iterator curObj;

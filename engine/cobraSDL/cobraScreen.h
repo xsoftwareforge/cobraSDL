@@ -111,8 +111,10 @@ public:
 	S32  getCenterX()	 const { return _mCenterX; }
 	S32  getCenterY()	 const { return _mCenterY; }
 
-	float   getScaleX() {return mScaleX;}
-	float	getScaleY() {return mScaleY;}
+	float getScaleX() const {return mScaleX;}
+	float getScaleY() const {return mScaleY;}
+	void  setScaleX(const float& value ) {mScaleX = value;}
+	void  setScaleY(const float& value ) {mScaleY = value;}
 
 	bool getFullScreen() const { return mFullScreen; }
 	bool getVsync()		 const { return mVsync; }

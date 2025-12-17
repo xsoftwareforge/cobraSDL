@@ -25,6 +25,8 @@
 #ifdef __EMSCRIPTEN__
 	#include <GLES3/gl3.h>
 	#include <emscripten.h>
+	#include <emscripten/html5.h>
+	#include <emscripten/em_js.h>
 #else
 	#include <GL/glew.h>
 #endif
@@ -38,6 +40,8 @@
 #include "cobraScreen.h"
 #include "errorlog.h"
 #include "misc.h"
+
+
 
 	//-------------------------------------------------------------------------------
     // Howto:
@@ -100,6 +104,7 @@
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK,  lGL_Context);
 		SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 		SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+
 	}
 	//-------------------------------------------------------------------------------
 	CobraScreen::~CobraScreen()
@@ -130,6 +135,9 @@
 		}
 	}
 	//-------------------------------------------------------------------------------
+	//FIXME should be in an extra file ... cleanup...
+
+//-------------------------------------------------------------------------------
 
 	bool CobraScreen::toggleFullScreen()
 	{
@@ -151,11 +159,12 @@
 
 		if (!lResultBool)
 		{
-			Log("Failed to toggle FullScreen !");
+			Log("Failed to toggle FullScreen !\n");
 			return false;
 		}
 
 		mFullScreen = targetFullscreen;
+
 
 		return true;
 	}
@@ -217,7 +226,7 @@
 
 		 if (!mWindow)
 		 {
-			 Log("CRITICAL: Failed to create the SDL Window: %s", SDL_GetError());
+			 Log("CRITICAL: Failed to create the SDL Window: %s\n", SDL_GetError());
 			 return false;
 		}
 
@@ -228,7 +237,7 @@
 		  mGL_Context = SDL_GL_CreateContext(mWindow);
 
 		 if (!mGL_Context) {
-			 Log("CRITICAL:  Failed to create the OpenGL Context: %s", SDL_GetError());
+			 Log("CRITICAL:  Failed to create the OpenGL Context: %s\n", SDL_GetError());
 			 return false;
 		}
 
@@ -267,10 +276,10 @@
 
 		} else if (mScreenMode == VM_OPENGL) {
 
-			Log("Error ScreenMode VM_OPENGL (%d) not implemented ! ", mScreenMode);
+			Log("Error ScreenMode VM_OPENGL (%d) not implemented !\n", mScreenMode);
 
 		} else {
-			Log("Error ScreenMode %d not implemented ! ", mScreenMode);
+			Log("Error ScreenMode %d not implemented !\n", mScreenMode);
 		}
 
 
@@ -284,6 +293,10 @@
 
 		// Set the projection once (or when window resizes)
 		createOrthoMatrix(0.0f, getWidth(), getHeight(), 0.0f, -100.0f, 100.0f, mOrtho);
+
+#ifdef __EMSCRIPTEN__
+		// emscripten_set_fullscreenchange_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, NULL, EM_TRUE, on_fullscreen_change);
+#endif
 
 		return true;
 	}
@@ -305,6 +318,14 @@
 			//update
 			createOrthoMatrix(0.0f, getWidth(), getHeight(), 0.0f, -100.0f, 100.0f, mOrtho);
 
+
+			// dLog("------------- CobraScreen::updateWindowSize --------------- \n");
+			// dLog(" New size is %d,%d\n", lWidth, lHeight);
+			// dLog(" ScreenSize  %d,%d\n", getWidth(), getHeight());
+			// dLog(" Mouse scale is  %4.2f,%4.2f\n", mScaleX, mScaleY);
+			// dLog("---------------------------- \n");
+
+
 		} else /*if (mScreenMode == VM_OPENGL)*/ {
 			// not implemented
 		}
@@ -321,7 +342,7 @@
 
 	#ifdef COBRA_SDL3
 		if (mWindow && !SDL_SetWindowTitle(mWindow, mCaption)) {
-			Log("Failed to set Window Title!!!");
+			Log("Failed to set Window Title!!!\n");
 			return false;
 		}
 	#else
@@ -333,7 +354,7 @@
 	bool CobraScreen::setIcon(const char* lFilename)
 	{
 		if (!mWindow){
-			Log("Cant set Icon, init Window first!");
+			Log("Cant set Icon, init Window first!\n");
 			return false;
 		}
 
@@ -372,7 +393,7 @@
 	bool CobraScreen::setCursor(const char* lFilename,  int hot_x, int hot_y)
 	{
 		if (!mWindow){
-			Log("Cant set cursor, init Window first!");
+			Log("Cant set cursor, init Window first!\n");
 			return false;
 		}
 

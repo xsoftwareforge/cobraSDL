@@ -360,6 +360,7 @@ void HandleAudioResume() {
 	});
 }
 
+
 // This wrapper bridges the C-style callback to your C++ class instance
 void emscripten_loop_wrapper(void* arg)
 {
@@ -435,6 +436,8 @@ void CobraMain::IterateFrame() {
 				SDL_GetMouseState(&lX, &lY);
 				mAppStatus.MouseX = (int)(lX / mScreen->getScaleX());
 				mAppStatus.MouseY = (int)(lY / mScreen->getScaleY());
+				// mAppStatus.MouseX = (int)(lX * mScreen->getScaleX());
+				// mAppStatus.MouseY = (int)(lY * mScreen->getScaleY());
 				break;
 			}
 			case SDL_EVENT_KEY_UP:

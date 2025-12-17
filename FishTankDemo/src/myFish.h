@@ -53,7 +53,9 @@ public:
 
 		setSpeed ((float)RandInRange(0.01f, 0.06f));
 
+#ifndef __EMSCRIPTEN__ //drives me crazy while debugging on smartphone
 		Log("Fish (%d) x:%f, y:%f speed:%f\n",mFishType,  getX(),getY(),getSpeed());
+#endif
 
 		setAnimationDelay(250);
 

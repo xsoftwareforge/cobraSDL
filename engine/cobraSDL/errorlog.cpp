@@ -52,7 +52,7 @@ int Log(const char *szFormat, ...)						// Add A Line To The Log
 	}
 
 	// SDL_Log("%s", targetStr);
-	printf("%s", targetStr);
+	printf("%s\n", targetStr);
 
 	return 0;										// And Return A Ok
 }

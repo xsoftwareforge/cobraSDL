@@ -27,6 +27,7 @@
 #ifdef __EMSCRIPTEN__
 	#include <GLES3/gl3.h>
 	#include <emscripten.h>
+	#include <emscripten/em_js.h>
 #else
 	#include <GL/glew.h>
 #endif
