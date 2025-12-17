@@ -63,6 +63,7 @@ private:
 
 	Uint64 mLastTick;
 	Uint64 mTickCount;
+	Uint64 mPerformanceFrequency;
 
 	float mFPS = 0.f;
 public:
@@ -96,6 +97,7 @@ public:
 	void Draw();
 
 	virtual void Execute();
+	virtual void IterateFrame();
 	virtual bool Initialize();
 	virtual void Deinitialize();
 

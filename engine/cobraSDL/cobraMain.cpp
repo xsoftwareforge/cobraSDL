@@ -181,8 +181,11 @@ void CobraMain::Deinitialize()
 
 	SAFE_DELETE(mScreen);
 
-	mEngineQuadtree->clear();
-	SAFE_DELETE(mEngineQuadtree);
+	if (mEngineQuadtree)
+	{
+		mEngineQuadtree->clear();
+		SAFE_DELETE(mEngineQuadtree);
+	}
 
 	CloseErrorLog();
 }
@@ -333,67 +336,73 @@ void CobraMain::Draw() {
     glDisable(GL_DEPTH_TEST);
 }
 //--------------------------------------------------------------------------------------
-void CobraMain::Execute()
-{
-	SDL_Event 	E;
-	// U32 lDt;
-	double lDt;
-
-	if(!Initialize())
-	{
-		Log("App init failed: %s\n", SDL_GetError() );
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+// This wrapper bridges the C-style callback to your C++ class instance
+void emscripten_loop_wrapper(void* arg) {
+	CobraMain* app = static_cast<CobraMain*>(arg);
+	app->IterateFrame();
+}
+#endif
+//--------------------------------------------------------------------------------------
+void CobraMain::Execute() {
+	if (!Initialize()) {
+		Log("App init failed: %s\n", SDL_GetError());
 		exit(1);
 	}
 
-    const Uint64 lPerformanceFrequency = SDL_GetPerformanceFrequency();
-
-	mLastTick = SDL_GetPerformanceCounter(); //SDL_GetTicks64();
+	mPerformanceFrequency = SDL_GetPerformanceFrequency();
+	// INITIALIZE time once here before the loop starts
+	mLastTick = SDL_GetPerformanceCounter();
 	mRunning = true;
-	while(mRunning)
-	{
 
-		if(SDL_PollEvent(&E)) {
-			switch(E.type)	{
+	#ifdef __EMSCRIPTEN__
+	// 0 = use requestAnimationFrame, 1 = simulate infinite loop
+	emscripten_set_main_loop_arg(emscripten_loop_wrapper, this, 0, 1);
+	#else
+	while (mRunning) {
+		IterateFrame();
+	}
+	Deinitialize(); // Cleanup once on Desktop
+	#endif
+}
+
+//--------------------------------------------------------------------------------------
+
+void CobraMain::IterateFrame() {
+	SDL_Event E;
+
+	// 1. Process ALL pending events in a loop to avoid input lag
+	while (SDL_PollEvent(&E)) {
+		switch (E.type) {
 #ifdef COBRA_SDL3
-				case SDL_EVENT_QUIT:
-						mRunning = false;
-						break;
+			case SDL_EVENT_QUIT:
+				mRunning = false;
+				break;
 			case SDL_EVENT_WINDOW_SHOWN:
 				mAppStatus.Visible = true;
-				//make sure the size is correct
 				getScreen()->updateWindowSize(getScreen()->getWidth(), getScreen()->getHeight());
 				break;
-				//cant test not called on my windowmanager ?! case SDL_WINDOWEVENT_MINIMIZED:
 			case SDL_EVENT_WINDOW_HIDDEN:
 				mAppStatus.Visible = false;
 				break;
-
 			case SDL_EVENT_WINDOW_FOCUS_GAINED:
 				mAppStatus.KeyboardFocus = true;
 				break;
 			case SDL_EVENT_WINDOW_FOCUS_LOST:
 				mAppStatus.KeyboardFocus = false;
 				break;
-
-			case SDL_EVENT_WINDOW_MOUSE_ENTER:
-				mAppStatus.MouseFocus = true;
-				break;
-			case SDL_EVENT_WINDOW_MOUSE_LEAVE:
-				mAppStatus.MouseFocus = false;
-				break;
 			case SDL_EVENT_WINDOW_RESIZED:
-				getScreen()->updateWindowSize(E.window.data1, E.window.data2);
+				getScreen()->updateWindowSize((int)E.window.data1, (int)E.window.data2);
 				onWindowSizeChanged();
 				break;
-
-			case SDL_EVENT_MOUSE_MOTION:
+			case SDL_EVENT_MOUSE_MOTION: {
 				float lX, lY;
 				SDL_GetMouseState(&lX, &lY);
-				lX /= mScreen->getScaleX();
-				lY /= mScreen->getScaleY();
-				mAppStatus.MouseX = (S32)lX;
-				mAppStatus.MouseY = (S32)lY;
+				mAppStatus.MouseX = (int)(lX / mScreen->getScaleX());
+				mAppStatus.MouseY = (int)(lY / mScreen->getScaleY());
 				break;
+			}
 			case SDL_EVENT_KEY_UP:
 			case SDL_EVENT_KEY_DOWN:
 				onKeyEvent(E.key);
@@ -402,127 +411,241 @@ void CobraMain::Execute()
 			case SDL_EVENT_MOUSE_BUTTON_UP:
 				onMouseButtonEvent(E.button);
 				break;
-#else // SDL2 event constants
-				case SDL_QUIT:
-						mRunning = false;
-						break;
-				case SDL_WINDOWEVENT:
-					switch (E.window.event) {
-						case SDL_WINDOWEVENT_SHOWN:
-							mAppStatus.Visible = true;
-							//make sure the size is correct
-							getScreen()->updateWindowSize(getScreen()->getWidth(), getScreen()->getHeight());
-							break;
-						case SDL_WINDOWEVENT_HIDDEN:
-							mAppStatus.Visible = false;
-							break;
-						case SDL_WINDOWEVENT_FOCUS_GAINED:
-							mAppStatus.KeyboardFocus = true;
-							break;
-						case SDL_WINDOWEVENT_FOCUS_LOST:
-							mAppStatus.KeyboardFocus = false;
-							break;
-						case SDL_WINDOWEVENT_ENTER:
-							mAppStatus.MouseFocus = true;
-							break;
-						case SDL_WINDOWEVENT_LEAVE:
-							mAppStatus.MouseFocus = false;
-							break;
-						case SDL_WINDOWEVENT_RESIZED:
-							getScreen()->updateWindowSize(E.window.data1, E.window.data2);
-							onWindowSizeChanged();
-							break;
-						default: break;
-					}
-					break;
-				case SDL_MOUSEMOTION:
-				{
-					int lxi, lyi;
-					SDL_GetMouseState(&lxi, &lyi);
-					float lX = (float)lxi / mScreen->getScaleX();
-					float lY = (float)lyi / mScreen->getScaleY();
-					mAppStatus.MouseX = (int)lX;
-					mAppStatus.MouseY = (int)lY;
-					break;
+#else // <<<<<<<<<<< SDL3 ** SDL2 >>>>>>>>>>>>>>>>>>
+			case SDL_QUIT:
+				mRunning = false;
+				break;
+			case SDL_WINDOWEVENT:
+				if (E.window.event == SDL_WINDOWEVENT_SHOWN) mAppStatus.Visible = true;
+				if (E.window.event == SDL_WINDOWEVENT_HIDDEN) mAppStatus.Visible = false;
+				if (E.window.event == SDL_WINDOWEVENT_RESIZED) {
+					getScreen()->updateWindowSize(E.window.data1, E.window.data2);
+					onWindowSizeChanged();
 				}
-				case SDL_KEYUP:
-				case SDL_KEYDOWN:
-					onKeyEvent(E.key);
-					break;
-				case SDL_MOUSEBUTTONDOWN:
-				case SDL_MOUSEBUTTONUP:
-					onMouseButtonEvent(E.button);
-					break;
-#endif
-			} //switch E.type
-			onEvent(E);
- 		} else	{ //POLL
-
-
-			if(!mAppStatus.Visible || mAppStatus.Paused)
-			{
-				SDL_WaitEvent(NULL);
-				mLastTick = SDL_GetPerformanceCounter(); //SDL_GetTicks64(); //<< set lastTick else we get out of sync!!
+				break;
+			case SDL_MOUSEMOTION: {
+				int lxi, lyi;
+				SDL_GetMouseState(&lxi, &lyi);
+				mAppStatus.MouseX = (int)((float)lxi / mScreen->getScaleX());
+				mAppStatus.MouseY = (int)((float)lyi / mScreen->getScaleY());
+				break;
 			}
-			else
-			{
-				mTickCount = SDL_GetPerformanceCounter(); //SDL_GetTicks64();
-
-				// gFrameTime == lDt!
-				gFrameTime = (double)( mTickCount-mLastTick) / (double)lPerformanceFrequency * 1000.0;
-
-				if (mSettings.minDt > 0.f && gFrameTime < mSettings.minDt ) //reduce load
-				{
-					SDL_Delay( (Uint32)(mSettings.minDt - gFrameTime) );
-					mTickCount = SDL_GetPerformanceCounter(); //SDL_GetTicks64();
-					gFrameTime = (double)( mTickCount-mLastTick) / (double)lPerformanceFrequency * 1000.0;
-				}
-
-				mFPS =  1000.f / gFrameTime;
-				gGameTime += gFrameTime / 1000.f;
-
-				// // lDt = (Uint32)(mTickCount-mLastTick);
-				// lDt = ( ( mTickCount-mLastTick) / lPerformanceFrequency * 1000.f);
-				// if (mSettings.minDt > 0 && lDt < mSettings.minDt ) //reduce load
-				// {
-				// 	SDL_Delay(mSettings.minDt-lDt);
-				// 	mTickCount = SDL_GetPerformanceCounter(); //SDL_GetTicks64();
-				// 	// lDt = (Uint32)(mTickCount-mLastTick);
-				// 	lDt = ( ( mTickCount-mLastTick) / lPerformanceFrequency * 1000.f);
-				// }
-    //
-				// // not needed! sortQueue(); //sort every tick, we dont know when a layer is changed
-				// if ( lDt > 0 )
-				// {
-				// 	gFrameTime = lDt / 1000.0f;
-    //
-				// } else {
-				// 	//hackfest if zero !
-				// 	gFrameTime = 0.0000001f;
-				// }
-				// gGameTime = mTickCount / 1000.f;
-    //
-				// mFPS = 1.f / gFrameTime;
-
-				// Update(lDt);
-				Update (gFrameTime);
-				Draw();
-				SDL_GL_SwapWindow(mScreen->getWindow());
-
-				mLastTick = mTickCount;
-
-				//cleanup deleted objects
-				std::vector<CobraBaseObject *>::iterator i;
-				for (i = mDeletedObjects.begin(); i != mDeletedObjects.end(); ++i)
-				{
-					SAFE_DELETE((*i));
-				}
-				mDeletedObjects.clear();
-			}
+			case SDL_KEYUP:
+			case SDL_KEYDOWN:
+				onKeyEvent(E.key);
+				break;
+#endif // <<<<<<<<<<< SDL2
 		}
+		onEvent(E);
 	}
-	Deinitialize();
+
+	// 2. Quit check for Emscripten
+	if (!mRunning) {
+		#ifdef __EMSCRIPTEN__
+		Deinitialize();
+		emscripten_cancel_main_loop();
+		#endif
+		return;
+	}
+
+	// 3. Handle Visibility/Pause
+	if (!mAppStatus.Visible || mAppStatus.Paused) {
+		#ifndef __EMSCRIPTEN__
+		// Only block on native desktop; Web must never block
+		SDL_WaitEventTimeout(NULL, 100);
+		#endif
+		mLastTick = SDL_GetPerformanceCounter();
+		return;
+	}
+
+	// 4. Time Calculation
+	mTickCount = SDL_GetPerformanceCounter();
+	gFrameTime = (double)(mTickCount - mLastTick) / (double)mPerformanceFrequency * 1000.0;
+
+	// 5. Delta Time Cap (Prevent logic jumps if browser tab was suspended)
+	if (gFrameTime > 200.0) gFrameTime = 16.66;
+
+	// 6. Frame Limiter (Native only)
+	if (mSettings.minDt > 0.f && gFrameTime < mSettings.minDt) {
+		#ifndef __EMSCRIPTEN__
+		SDL_Delay((Uint32)(mSettings.minDt - gFrameTime));
+		#endif
+		mTickCount = SDL_GetPerformanceCounter();
+		gFrameTime = (double)(mTickCount - mLastTick) / (double)mPerformanceFrequency * 1000.0;
+	}
+
+	mFPS = 1000.f / (float)gFrameTime;
+	gGameTime += (float)gFrameTime / 1000.f;
+
+	// 7. Update & Render
+	Update(gFrameTime);
+	Draw();
+	SDL_GL_SwapWindow(mScreen->getWindow());
+
+	// 8. Update LastTick AFTER the frame is finished
+	mLastTick = mTickCount;
+
+	// 9. Memory Cleanup
+	if (!mDeletedObjects.empty()) {
+		for (auto* obj : mDeletedObjects) {
+			delete obj;
+		}
+		mDeletedObjects.clear();
+	}
 }
+
+// // pre emscripten:
+// void CobraMain::IterateFrame()
+// {
+// 	SDL_Event 	E;
+// 	// U32 lDt;
+//
+// 	if(SDL_PollEvent(&E)) {
+// 		switch(E.type)	{
+// 	#ifdef COBRA_SDL3
+// 			case SDL_EVENT_QUIT:
+// 					mRunning = false;
+// 					break;
+// 		case SDL_EVENT_WINDOW_SHOWN:
+// 			mAppStatus.Visible = true;
+// 			//make sure the size is correct
+// 			getScreen()->updateWindowSize(getScreen()->getWidth(), getScreen()->getHeight());
+// 			break;
+// 			//cant test not called on my windowmanager ?! case SDL_WINDOWEVENT_MINIMIZED:
+// 		case SDL_EVENT_WINDOW_HIDDEN:
+// 			mAppStatus.Visible = false;
+// 			break;
+//
+// 		case SDL_EVENT_WINDOW_FOCUS_GAINED:
+// 			mAppStatus.KeyboardFocus = true;
+// 			break;
+// 		case SDL_EVENT_WINDOW_FOCUS_LOST:
+// 			mAppStatus.KeyboardFocus = false;
+// 			break;
+//
+// 		case SDL_EVENT_WINDOW_MOUSE_ENTER:
+// 			mAppStatus.MouseFocus = true;
+// 			break;
+// 		case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+// 			mAppStatus.MouseFocus = false;
+// 			break;
+// 		case SDL_EVENT_WINDOW_RESIZED:
+// 			getScreen()->updateWindowSize(E.window.data1, E.window.data2);
+// 			onWindowSizeChanged();
+// 			break;
+//
+// 		case SDL_EVENT_MOUSE_MOTION:
+// 			float lX, lY;
+// 			SDL_GetMouseState(&lX, &lY);
+// 			lX /= mScreen->getScaleX();
+// 			lY /= mScreen->getScaleY();
+// 			mAppStatus.MouseX = (S32)lX;
+// 			mAppStatus.MouseY = (S32)lY;
+// 			break;
+// 		case SDL_EVENT_KEY_UP:
+// 		case SDL_EVENT_KEY_DOWN:
+// 			onKeyEvent(E.key);
+// 			break;
+// 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
+// 		case SDL_EVENT_MOUSE_BUTTON_UP:
+// 			onMouseButtonEvent(E.button);
+// 			break;
+// 	#else // SDL2 event constants
+// 			case SDL_QUIT:
+// 					mRunning = false;
+// 					break;
+// 			case SDL_WINDOWEVENT:
+// 				switch (E.window.event) {
+// 					case SDL_WINDOWEVENT_SHOWN:
+// 						mAppStatus.Visible = true;
+// 						//make sure the size is correct
+// 						getScreen()->updateWindowSize(getScreen()->getWidth(), getScreen()->getHeight());
+// 						break;
+// 					case SDL_WINDOWEVENT_HIDDEN:
+// 						mAppStatus.Visible = false;
+// 						break;
+// 					case SDL_WINDOWEVENT_FOCUS_GAINED:
+// 						mAppStatus.KeyboardFocus = true;
+// 						break;
+// 					case SDL_WINDOWEVENT_FOCUS_LOST:
+// 						mAppStatus.KeyboardFocus = false;
+// 						break;
+// 					case SDL_WINDOWEVENT_ENTER:
+// 						mAppStatus.MouseFocus = true;
+// 						break;
+// 					case SDL_WINDOWEVENT_LEAVE:
+// 						mAppStatus.MouseFocus = false;
+// 						break;
+// 					case SDL_WINDOWEVENT_RESIZED:
+// 						getScreen()->updateWindowSize(E.window.data1, E.window.data2);
+// 						onWindowSizeChanged();
+// 						break;
+// 					default: break;
+// 				}
+// 				break;
+// 			case SDL_MOUSEMOTION:
+// 			{
+// 				int lxi, lyi;
+// 				SDL_GetMouseState(&lxi, &lyi);
+// 				float lX = (float)lxi / mScreen->getScaleX();
+// 				float lY = (float)lyi / mScreen->getScaleY();
+// 				mAppStatus.MouseX = (int)lX;
+// 				mAppStatus.MouseY = (int)lY;
+// 				break;
+// 			}
+// 			case SDL_KEYUP:
+// 			case SDL_KEYDOWN:
+// 				onKeyEvent(E.key);
+// 				break;
+// 			case SDL_MOUSEBUTTONDOWN:
+// 			case SDL_MOUSEBUTTONUP:
+// 				onMouseButtonEvent(E.button);
+// 				break;
+// 	#endif
+// 		} //switch E.type
+// 		onEvent(E);
+// 	} else	{ //POLL
+//
+//
+// 		if(!mAppStatus.Visible || mAppStatus.Paused)
+// 		{
+// 			SDL_WaitEvent(NULL);
+// 			mLastTick = SDL_GetPerformanceCounter(); //SDL_GetTicks64(); //<< set lastTick else we get out of sync!!
+// 		}
+// 		else
+// 		{
+// 			mTickCount = SDL_GetPerformanceCounter(); //SDL_GetTicks64();
+//
+// 			// gFrameTime == lDt!
+// 			gFrameTime = (double)( mTickCount-mLastTick) / (double)mPerformanceFrequency * 1000.0;
+//
+// 			if (mSettings.minDt > 0.f && gFrameTime < mSettings.minDt ) //reduce load
+// 			{
+// 				SDL_Delay( (Uint32)(mSettings.minDt - gFrameTime) );
+// 				mTickCount = SDL_GetPerformanceCounter(); //SDL_GetTicks64();
+// 				gFrameTime = (double)( mTickCount-mLastTick) / (double)mPerformanceFrequency * 1000.0;
+// 			}
+//
+// 			mFPS =  1000.f / gFrameTime;
+// 			gGameTime += gFrameTime / 1000.f;
+//
+// 			Update (gFrameTime);
+// 			Draw();
+// 			SDL_GL_SwapWindow(mScreen->getWindow());
+//
+// 			mLastTick = mTickCount;
+//
+// 			//cleanup deleted objects
+// 			std::vector<CobraBaseObject *>::iterator i;
+// 			for (i = mDeletedObjects.begin(); i != mDeletedObjects.end(); ++i)
+// 			{
+// 				SAFE_DELETE((*i));
+// 			}
+// 			mDeletedObjects.clear();
+// 		}
+// 	}
+//
+// }
 //--------------------------------------------------------------------------------------
 void CobraMain::TerminateApplication(void)
 {

@@ -18,6 +18,13 @@ Notes:
   - TicTacToe: `TickTacToe/bin/TicTacToe_Debug_SDL<2|3>.x86_64` or `TickTacToe/bin/TicTacToe_Release_SDL<2|3>.x86_64`
 - To use the bundled SDL3 source in `cobraSDL/SDL`, configure with `-DCOBRA_SDL_VERSION=3 -DCOBRA_USE_BUNDLED_SDL3=ON`.
 
+### Build with Emscripten on Arch Linux using bash
+    
+    source /etc/profile.d/emscripten.sh
+    cmake -DCMAKE_TOOLCHAIN_FILE=/usr/lib/emscripten/cmake/Modules/Platform/Emscripten.cmake -S . -B build_web
+    cmake --build build_web
+
+
 ### Adding a new demo/game to CMake
 1. Create your game sources under a new folder (e.g. `MyGame/src/main.cpp`).
 2. In `CMakeLists.txt`, add an option and target similar to:
@@ -44,3 +51,4 @@ Notes:
    
    ```
 3. Configure/build as usual; your new binary will be placed next to its assets in `MyGame/Debug` or `MyGame/Release`.
+

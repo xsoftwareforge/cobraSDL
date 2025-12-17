@@ -21,7 +21,14 @@
 //-----------------------------------------------------------------------------
 
 #include "cobraglobals.h"
-#include <GL/glew.h>
+
+#ifdef __EMSCRIPTEN__
+	#include <GLES3/gl3.h>
+	#include <emscripten.h>
+#else
+	#include <GL/glew.h>
+#endif
+
 #ifdef COBRA_SDL3
 	#include <SDL3/SDL.h>
 #else
@@ -77,17 +84,24 @@
 		mTimeLoc = 0;
 		mTexOffsetLoc = mTexSizeLoc = 0;
 
-		//static int lGL_Context = SDL_GL_CONTEXT_PROFILE_ES;
-		static int lGL_Context = SDL_GL_CONTEXT_PROFILE_CORE;
-		// static int lGL_Context = SDL_GL_CONTEXT_PROFILE_COMPATIBILITY;
 
-		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
-		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, lGL_Context);
+#ifdef __EMSCRIPTEN__
+		static int lGL_Context = SDL_GL_CONTEXT_PROFILE_ES;
+		static int lGL_MajorVersion = 3;
+		static int lGL_MinorVersion = 0;
+#else
+		static int lGL_Context = SDL_GL_CONTEXT_PROFILE_CORE;
+		static int lGL_MajorVersion = 3;
+		static int lGL_MinorVersion = 3;
+#endif
+
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, lGL_MajorVersion);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, lGL_MinorVersion);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK,  lGL_Context);
 		SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 		SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
 	}
-
+	//-------------------------------------------------------------------------------
 	CobraScreen::~CobraScreen()
 	{
 		if (mGL_Context) {
@@ -209,6 +223,7 @@
 		}
 
 		//XXTH_MODERN
+#ifndef __EMSCRIPTEN__
 		glewExperimental = GL_TRUE;
 		glewInit();
 
@@ -226,7 +241,7 @@
 			#define GL_CHECK_ERROR()
 			printf("Release Mode: Performance Optimized\n");
 		#endif
-
+#endif //__EMSCRIPTEN__
 
 		//************ DEFAULT VM_OPENGL2D ********
 		if (mScreenMode == VM_OPENGL2D) {
@@ -375,30 +390,35 @@
 //-------------------------------------------------------------------------------
 //FIXME move this to another source file and make it more flexible .. like
 //		loading  shaders
-//
-const char* vertexShaderSource = "#version 330 core\n"
+
+#ifdef __EMSCRIPTEN__
+#define GLSL_VERSION "#version 300 es\n precision highp float;\n"
+#else
+#define GLSL_VERSION "#version 330 core\n"
+#endif
+
+
+const char* vertexShaderSource = GLSL_VERSION
 "layout (location = 0) in vec3 aPos;\n"
 "layout (location = 1) in vec2 aTexCoord;\n"
 "out vec2 TexCoord;\n"
-"uniform mat4 model = mat4(1.0);\n"
-"uniform mat4 projection = mat4(1.0);\n"
+"uniform mat4 model;\n"
+"uniform mat4 projection;\n"
 "void main() {\n"
 "   gl_Position = projection * model * vec4(aPos, 1.0);\n"
 "   TexCoord = aTexCoord;\n"
 "}\0";
 
-
-
-const char* fragmentShaderSource = "#version 330 core\n"
+const char* fragmentShaderSource = GLSL_VERSION
 "out vec4 FragColor;\n"
 "in vec2 TexCoord;\n"
 "uniform sampler2D ourTexture;\n"
-"uniform vec4 uTint = vec4(1.0);\n"
-"uniform float uAlphaThreshold = 0.0;\n"
+"uniform vec4 uTint;\n"
+"uniform float uAlphaThreshold;\n"
 "uniform vec2 uTexOffset;\n"
 "uniform vec2 uTexSize;\n"
-"uniform vec2 uFlip = vec2(0.0);\n"
-"uniform float uTime = 0.0;\n"
+"uniform vec2 uFlip;\n"
+"uniform float uTime;\n"
 "void main() {\n"
 "	 vec2 finalUV = uTexOffset + (TexCoord * uTexSize);\n"
 "    \n"
@@ -408,10 +428,9 @@ const char* fragmentShaderSource = "#version 330 core\n"
 "    finalUV.x += uTime;\n"
 
 // --- Apply the UV Flip ---
-// If uFlip.x is -1, flip the X around the 0.5 center point: 1.0 - finalUV.x
-// If uFlip.x is 1, keep finalUV.x the same.
-"    if (uFlip.x < 0.0) finalUV.x = 1.0 - finalUV.x;\n"
-"    if (uFlip.y < 0.0) finalUV.y = 1.0 - finalUV.y;\n"
+// "    if (uFlip.x < 0.0) finalUV.x = 1.0 - finalUV.x;\n"
+// "    if (uFlip.y < 0.0) finalUV.y = 1.0 - finalUV.y;\n"
+"finalUV = mix(finalUV, 1.0 - finalUV, step(uFlip, vec2(0.0)));\n"
 
 "    vec4 texColor = texture(ourTexture, finalUV);\n"
 "    \n"

@@ -23,7 +23,14 @@
 //-----------------------------------------------------------------------------
 
 #include "cobraglobals.h"
-#include <GL/glew.h>
+
+#ifdef __EMSCRIPTEN__
+	#include <GLES3/gl3.h>
+	#include <emscripten.h>
+#else
+	#include <GL/glew.h>
+#endif
+
 #ifdef COBRA_SDL3
 	#include <SDL3/SDL.h>
 #else
@@ -158,82 +165,132 @@ bool CobraTexture::loadTexture(const char* filename, bool setColorKeyAtZeroPixel
 //------------------------------------------------------------------------------
 void CobraTexture::bindOpenGL(SDL_Surface* lSurface)
 {
+  if (!lSurface) {
+    Log("CobraTexture::bindOpenGL - Invalid Surface !");
+    return;
+  }
 
-	if (!lSurface) {
-		// loadTexture(mFileName);
-		Log("CobraTexture::bindOpenGL - Invalid Surface !");
-		
-		return;
-	}
+  // MANDATORY FOR WEBGL: Convert surface to a supported format (RGBA)
+  // WebGL does NOT support GL_BGR or GL_BGRA (0x80e0 / 0x80e1)
+  SDL_Surface* formattedSurface = SDL_ConvertSurface(lSurface, SDL_PIXELFORMAT_RGBA32);
+  if (!formattedSurface) {
+    Log("Failed to convert surface for OpenGL upload");
+    return;
+  }
 
-    glPixelStorei(GL_UNPACK_ALIGNMENT,4);
-    glGenTextures(1, &mHandle);
-    glBindTexture(GL_TEXTURE_2D, getHandle());
+  glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+  glGenTextures(1, &mHandle);
+  glBindTexture(GL_TEXTURE_2D, mHandle);
 
+  // Set texture filtering
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
 
+  if (mUseAnisitropy) {
+    GLfloat max_anisotropy;
+    glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &max_anisotropy);
+    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, (max_anisotropy > 8.0f) ? 8.0f : max_anisotropy);
+  }
 
-    // set texture filtering parameters
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+  // Upload using standard WebGL formats
+  // internalFormat: GL_RGBA8, format: GL_RGBA
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8,
+               formattedSurface->w, formattedSurface->h,
+                 0, GL_RGBA, GL_UNSIGNED_BYTE, formattedSurface->pixels);
 
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+               glGenerateMipmap(GL_TEXTURE_2D);
 
-    //see also https://stackoverflow.com/questions/55949751/how-do-i-get-anisotropic-filtering-extensions-to-work
-    if (mUseAnisitropy) {
-      GLfloat value, max_anisotropy = 8.0f; // don't exceed this value... --- XXTH why ?
-      glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, & value);
+               // Clean up the converted surface
+               SDL_DestroySurface(formattedSurface);
 
-      value = (value > max_anisotropy) ? max_anisotropy : value;
-      glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, value);
-    }
-    //<< anisotropic
-
-    #ifdef COBRA_SDL3
-    // SDL_PixelFormatDetails *pixelFormatDetails = SDL_GetPixelFormatDetails(lSurface->format);
-    const SDL_PixelFormatDetails *pixelFormatDetails = SDL_GetPixelFormatDetails(lSurface->format);
-
-    #else
-    SDL_PixelFormat *pixelFormatDetails = lSurface->format;
-    #endif
-
-    // BGR OR RGB =>
-    int lSourceFormat = 0;
-    int lInternalFormat = 0; // The NEW variable for the OpenGL internal format
-
-    if (pixelFormatDetails->Amask) {
-      lInternalFormat = GL_RGBA8; // maybe better use GL_SRGB8_ALPHA8 ?!
-      if (pixelFormatDetails->Rmask == 0x000000ff) {
-        lSourceFormat = GL_RGBA;
-      } else {
-        lSourceFormat = GL_BGRA;
-      }
-    } else {
-      lInternalFormat = GL_RGB8; // Use GL_RGB8 for modern OGL
-      if (pixelFormatDetails->Rmask == 0x000000ff) {
-        lSourceFormat = GL_RGB;
-      } else {
-        lSourceFormat = GL_BGR;
-      }
-    }
-
-    // Now pass the correct formats to OpenGL
-    glTexImage2D( GL_TEXTURE_2D, 0, lInternalFormat,        // Parameter 3 (Internal Format): GL_RGBA8/GL_RGB8
-                  lSurface->w,lSurface->h,
-                  0,lSourceFormat,          // Parameter 6 (Source Format): GL_RGBA/GL_BGRA
-                  GL_UNSIGNED_BYTE, lSurface->pixels
-    );
-    // Tell the GPU to generate the rest of the levels instantly
-    glGenerateMipmap(GL_TEXTURE_2D);
-
-
-   if (!getHandle())
-   {
-     Log("Failed to bind OpenGL Texture:%s\n", mFileName);
-   }
-
+               if (mHandle == 0) {
+                 Log("Failed to bind OpenGL Texture: %s\n", mFileName);
+               }
 }
+
+// pre __EMSCRIPTEN__ ==>
+// void CobraTexture::bindOpenGL(SDL_Surface* lSurface)
+// {
+//
+// 	if (!lSurface) {
+// 		// loadTexture(mFileName);
+// 		Log("CobraTexture::bindOpenGL - Invalid Surface !");
+//
+// 		return;
+// 	}
+//
+//     glPixelStorei(GL_UNPACK_ALIGNMENT,4);
+//     glGenTextures(1, &mHandle);
+//     glBindTexture(GL_TEXTURE_2D, getHandle());
+//
+//
+//
+//     // set texture filtering parameters
+//     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+//     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+//
+//     // glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+//     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+//     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+//
+//     //see also https://stackoverflow.com/questions/55949751/how-do-i-get-anisotropic-filtering-extensions-to-work
+// #ifndef __EMSCRIPTEN__
+//     if (mUseAnisitropy) {
+//       GLfloat value, max_anisotropy = 8.0f; // don't exceed this value... --- XXTH why ?
+//       glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, & value);
+//
+//       value = (value > max_anisotropy) ? max_anisotropy : value;
+//       glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, value);
+//     }
+//     //<< anisotropic
+// #endif
+//
+//     #ifdef COBRA_SDL3
+//     // SDL_PixelFormatDetails *pixelFormatDetails = SDL_GetPixelFormatDetails(lSurface->format);
+//     const SDL_PixelFormatDetails *pixelFormatDetails = SDL_GetPixelFormatDetails(lSurface->format);
+//
+//     #else
+//     SDL_PixelFormat *pixelFormatDetails = lSurface->format;
+//     #endif
+//
+//     // BGR OR RGB =>
+//     int lSourceFormat = 0;
+//     int lInternalFormat = 0; // The NEW variable for the OpenGL internal format
+//
+//     if (pixelFormatDetails->Amask) {
+//       lInternalFormat = GL_RGBA8; // maybe better use GL_SRGB8_ALPHA8 ?!
+//       if (pixelFormatDetails->Rmask == 0x000000ff) {
+//         lSourceFormat = GL_RGBA;
+//       } else {
+//         lSourceFormat = GL_BGRA;
+//       }
+//     } else {
+//       lInternalFormat = GL_RGB8; // Use GL_RGB8 for modern OGL
+//       if (pixelFormatDetails->Rmask == 0x000000ff) {
+//         lSourceFormat = GL_RGB;
+//       } else {
+//         lSourceFormat = GL_BGR;
+//       }
+//     }
+//
+//     // Now pass the correct formats to OpenGL
+//     glTexImage2D( GL_TEXTURE_2D, 0, lInternalFormat,        // Parameter 3 (Internal Format): GL_RGBA8/GL_RGB8
+//                   lSurface->w,lSurface->h,
+//                   0,lSourceFormat,          // Parameter 6 (Source Format): GL_RGBA/GL_BGRA
+//                   GL_UNSIGNED_BYTE, lSurface->pixels
+//     );
+//     // Tell the GPU to generate the rest of the levels instantly
+//     glGenerateMipmap(GL_TEXTURE_2D);
+//
+//
+//    if (!getHandle())
+//    {
+//      Log("Failed to bind OpenGL Texture:%s\n", mFileName);
+//    }
+//
+// }
 //------------------------------------------------------------------------------
 void CobraTexture::setParts(const int& cols, const int& rows) {
 
