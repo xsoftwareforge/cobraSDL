@@ -8,8 +8,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(COBRA_SDL_VERSION "3" CACHE STRING "Select SDL major version (2 or 3)")
 set_property(CACHE COBRA_SDL_VERSION PROPERTY STRINGS 2 3)
 
+# Ensure the property is set unconditionally so ccmake knows the options
+set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS "Debug" "Release" "RelWithDebInfo" "MinSizeRel")
+
 if (NOT CMAKE_BUILD_TYPE)
-    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
+    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type (Debug/Release/RelWithDebInfo/MinSizeRel)" FORCE)
 endif()
 
 # --- Directories ---
