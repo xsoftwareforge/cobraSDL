@@ -25,6 +25,7 @@
 // @Desc    simple bitmap font class
 // @created 2024-12-05
 //-----------------------------------------------------------------------------
+#pragma once
 #ifndef _COBRABITMAPFONT_H_
 #define _COBRABITMAPFONT_H_
 

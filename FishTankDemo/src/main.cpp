@@ -26,25 +26,25 @@
 #include <stdio.h>
 #include <stdlib.h>
 #endif
-#include "cobraSDL/cobraglobals.h"
 #ifdef COBRA_SDL3
 	#include <SDL3/SDL.h>
-//	#include <SDL3/SDL_opengles2.h>
 #else
 	#include <SDL2/SDL.h>
-	#include <SDL2/SDL_opengl.h>
-	#include <SDL2/SDL_events.h>
 #endif
-#include "main.h"
 #include <assert.h>
 #include <vector>
 #include <algorithm>
+
+
+#include "cobraSDL/cobraglobals.h"
+#include "cobraSDL/cobraRender2D.h"
+#include "cobraSDL/misc.h"
+
+
+#include "main.h"
 #include "globals.h"
 #include "myFish.h"
 #include "GuiFishLabel.h"
-
-
-#include "cobraSDL/misc.h"
 
 
 
@@ -561,7 +561,7 @@ void DemoGame::onDraw()
 {
 	// init shared dp
 	DrawParams2D dp;
-	dp.image = NULL;
+	dp.image = nullptr;
 	dp.imgId = 0;
 	dp.x = getScreen()->getCenterX();
 	dp.y = getScreen()->getCenterY();
@@ -570,16 +570,16 @@ void DemoGame::onDraw()
 	dp.h = getScreen()->getHeight();
 	dp.doBlend  = true;
 
-	dp.image = mBackTex;		dp.z 	 = 0.99f; dp.alpha=0.1f;	getScreen()->draw2D(dp);
-	dp.image = mRockFarTex;		dp.z 	 = 0.50f; dp.alpha=0.1f;	getScreen()->draw2D(dp);
-	dp.image = mRockNearTex;	dp.z 	 = 0.05f; dp.alpha=0.1f;	getScreen()->draw2D(dp);
+	dp.image = mBackTex;		dp.z 	 = 0.99f; dp.alpha=0.1f;	Render2D.draw2D(dp);
+	dp.image = mRockFarTex;		dp.z 	 = 0.50f; dp.alpha=0.1f;	Render2D.draw2D(dp);
+	dp.image = mRockNearTex;	dp.z 	 = 0.05f; dp.alpha=0.1f;	Render2D.draw2D(dp);
 
 	dp.image = mWaveTex;
 	dp.z = 0.06f;
 	dp.alpha 	= 0.0f;
 	dp.horizontalScrollSpeed = 0.005f;
 	// dp.doBlend  = true;
-	getScreen()->draw2D(dp);
+	Render2D.draw2D(dp);
 	dp.horizontalScrollSpeed = false;
 
 }

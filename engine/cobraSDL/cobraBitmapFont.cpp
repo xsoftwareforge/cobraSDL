@@ -20,6 +20,7 @@
 // IN THE SOFTWARE.
 //-----------------------------------------------------------------------------
 #include "cobraBitmapFont.h"
+#include "cobraRender2D.h"
 
 #ifdef COBRA_SDL3
 	#include <SDL3/SDL.h>
@@ -70,7 +71,7 @@ void cobraBitmapFont::Draw()
     {
         dp.x = x;
         dp.imgId =  char(mCaption[i])-mStartChar;
-        getScreen()->draw2D(dp);
+        Render2D.draw2D(dp);
         x += mCharWidth;
     }
 }

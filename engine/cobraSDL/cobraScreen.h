@@ -24,6 +24,7 @@
 // Author: T.Huehn (XXTH)
 // Desc  : Screen class handles SDL surface
 //-----------------------------------------------------------------------------
+#pragma once
 #ifndef _COBRASCREEN_H_
 #define _COBRASCREEN_H_
 
@@ -31,22 +32,6 @@
 #include "cobraTexture.h"
 
 
-struct DrawParams2D {
-	CobraTexture* image = NULL;
-	S32 imgId = 0;
-	float x = 0.0f;
-	float y = 0.0f;
-	float z = 0.0f;
-	S32 w = 0;
-	S32 h = 0;
-	float rot = 0.0f;
-	bool flipX = false;
-	bool flipY = false;
-	float alpha = 0.1f;
-	bool doBlend = false;
-	Color4F color = {1.0f, 1.0f, 1.0f, 1.0f};
-	float horizontalScrollSpeed = 0.f;
-};
 
 class CobraScreen
 {
@@ -78,20 +63,13 @@ private:
 
 
 	bool mSDLVideoFailed;
-	bool mShaderFailed;
 	S32 mScreenFlags;
 
-	// hackfest
-	GLuint mDefaultShaderProgram;
-	GLuint mVBO, mVAO, mEBO;
-	GLuint mModelLoc, mProjLoc, mTintLoc, mAlphaLoc, mFlipLoc;
-	GLint  mTexOffsetLoc, mTexSizeLoc ;
-	GLint  mTimeLoc = 0;
 
 	Point2I mRealScreenSize = { 1152, 648 };
-	Point2I mRealMousePos = { 0, 0 };
+	// Point2I mRealMousePos = { 0, 0 };
 
-	float mOrtho[16] = {0.0f}; // C++11 and later
+
 
 
 public:
@@ -133,25 +111,6 @@ public:
 	bool setScaleScreen() 	const {return mScaleScreen;}
 
 
-	bool loadDefaultShader();
-	bool draw2D(const DrawParams2D& dp);
-
-	//wrapper for draw2D with ugly call ... parameters got added and added over time
-	bool uglyDraw2DStretch(
-		CobraTexture* limg,
-		const S32& limgId,
-		const float& lx,
-		const float& ly,
-		const float& lz,
-		const S32& lw,
-		const S32& lh,
-		const float& lrot,
-		const bool& lflipX,
-		const bool& lflipY,
-		const F32& lAlpha = 0.1f,
-		const bool& ldoBlend=false,
-		const Color4F& lColor = { 1.0f, 1.0f, 1.0f, 1.0f }
-	) ;
 		
 };
 

@@ -33,7 +33,7 @@ BasicGrid::BasicGrid()
   
   mSquareSize = 0;
   mInitDone	  = false;
-  mNodes      = NULL;
+  mNodes      = nullptr;
   mDebugGrid = false;  //unused!
   mClientGame = false; //unused!
 
@@ -141,7 +141,7 @@ BasicGridNode* BasicGrid::findNode(F32 x, F32 y, S32 &nodeIndex)
 	if (nodeIndex >= 0)
 		return &mNodes[nodeIndex];
 	else
-		return NULL;
+		return nullptr;
 
 }
 
@@ -151,7 +151,7 @@ BasicGridNode* BasicGrid::findNode(F32 x, F32 y)
 	if (lNodeIndex >= 0)
 		return &mNodes[lNodeIndex];
 	else
-		return NULL;
+		return nullptr;
 
 }
 
@@ -304,12 +304,12 @@ static S32 BINARYHEAP_COMPARE pathNodeFitnessCompare( const void* a, const void*
 //
 // 			//old dSprintf(nbuf,64,"%f %f %f",replyList[i]->getPos().x,replyList[i]->getPos().y,replyList[i]->getPos().z);
 //
-// 			pathObject->setDataField( fieldName, NULL, nbuf );
+// 			pathObject->setDataField( fieldName, nullptr, nbuf );
 //
 // 		}
 // 		return pathObject;
 // 	}
-// 	return NULL;
+// 	return nullptr;
 // }
 
 

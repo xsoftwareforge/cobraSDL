@@ -1,3 +1,4 @@
+#pragma once
 #ifndef _ERRORLOG_H
 #define _ERRORLOG_H
 

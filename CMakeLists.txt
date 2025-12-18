@@ -1,8 +1,10 @@
 cmake_minimum_required(VERSION 3.16)
 project(cobraSDL LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 11)
+# set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 
 # --- Options ---
 set(COBRA_SDL_VERSION "3" CACHE STRING "Select SDL major version (2 or 3)")
@@ -56,7 +58,10 @@ set(ENGINE_SOURCES
     ${ENGINE_DIR}/cobraBitmapFont.cpp
     ${ENGINE_DIR}/cobraAudioStream.cpp
     ${ENGINE_DIR}/cobraQuadtree.cpp
-   ${ENGINE_DIR}/utils/basicgrid.cpp
+    ${ENGINE_DIR}/cobraRender2D.cpp
+    ${ENGINE_DIR}/cobraShader.cpp
+    ${ENGINE_DIR}/cobraMesh.cpp
+    ${ENGINE_DIR}/grid/basicgrid.cpp
 )
 
 # --- Dependency Configuration ---

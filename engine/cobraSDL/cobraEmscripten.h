@@ -9,7 +9,8 @@
  * Compile and test with:
  * bash
  * source /etc/profile.d/emscripten.sh
- * cmake --build ../build_web/; emrun --no_browser index.html
+ * cmake --build ../build/build_web/
+ * emrun --no_browser index.html
  * -------------------------------------------------------------------
  *
  * FishTankDemo Testing
@@ -28,16 +29,17 @@
  *
  *
  */
-
-#ifndef COBRA_SDL3
-    #error "cobraSDL does not support SDL2 with Emscripten."
-    #error "After i finally got it work in mobile fullscreen, i will not touch this for SDL2 back porting."
-#endif
+#pragma once
 
 #ifndef _COBRA_ENSCRIPTEN_
 #define _COBRA_ENSCRIPTEN_
 
 #ifdef __EMSCRIPTEN__
+#ifndef COBRA_SDL3
+#error "cobraSDL does not support SDL2 with Emscripten."
+#error "After i finally got it work in mobile fullscreen, i will not touch this for SDL2 back porting."
+#endif
+
 #include <GLES3/gl3.h>
 #include <emscripten.h>
 #include <emscripten/html5.h>
@@ -134,7 +136,7 @@ EM_BOOL on_fullscreen_change(int eventType, const EmscriptenFullscreenChangeEven
 inline void initEmScripten(CobraScreen* lScreen)
 {
     g_CobraScreen = lScreen;
-    emscripten_set_fullscreenchange_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, NULL, EM_TRUE, on_fullscreen_change);
+    emscripten_set_fullscreenchange_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, nullptr, EM_TRUE, on_fullscreen_change);
 }
 
 

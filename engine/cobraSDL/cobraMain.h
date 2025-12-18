@@ -24,6 +24,7 @@
 // Author: T.Huehn (XXTH)
 // Desc  : Main Class handles input and init screen stuff.
 //-----------------------------------------------------------------------------
+#pragma once
 #ifndef _COBRAMAIN_H_
 #define _COBRAMAIN_H_
 #include "cobraglobals.h"

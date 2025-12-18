@@ -6,6 +6,7 @@
 #include "cobraSDL/misc.h"
 
 #include <array>
+#include <cobraRender2D.h>
 
 class TicTacToeGame : public CobraMain
 {
@@ -13,11 +14,11 @@ class TicTacToeGame : public CobraMain
 private:
     enum Player : int { None = 0, PlayerX = 1, PlayerO = 2 };
 
-    CobraTexture* mFontTex = NULL;
-    CobraTexture* mBackgroundTex = NULL;
+    CobraTexture* mFontTex = nullptr;
+    CobraTexture* mBackgroundTex = nullptr;
     cobraBitmapFont* mCellLabels[9] = {0};
-    cobraBitmapFont* mStatusLabel = NULL;
-    cobraBitmapFont* mHintLabel = NULL;
+    cobraBitmapFont* mStatusLabel = nullptr;
+    cobraBitmapFont* mHintLabel = nullptr;
     // cobraBitmapFont* mGridLabels[4] = {0}; // simple text-based grid lines
 
     std::array<Player, 9> mBoard;
@@ -327,7 +328,7 @@ public:
 
         if (mBackgroundTex && getScreen()) {
             //FIXME uglyDraw2DStretch
-            getScreen()->uglyDraw2DStretch(
+            Render2D.uglyDraw2DStretch(
                 mBackgroundTex, 0,
                 getScreen()->getCenterX(),
                 getScreen()->getCenterY(),

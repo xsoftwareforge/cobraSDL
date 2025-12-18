@@ -21,6 +21,7 @@
 //-----------------------------------------------------------------------------
 
 #include "cobraRenderObject.h"
+#include "cobraRender2D.h"
 
 //--------------------------------------------------------------------------------------
 void cobraRenderObject::Update(const double& dt)
@@ -45,7 +46,8 @@ void cobraRenderObject::Draw()
 
 
 	//FIXME uglyDraw2DStretch
-	mScreen->uglyDraw2DStretch(mTexture , mFrame, mX,mY,mLayer,mWidth, mHeight,mRotation,mFlipX,mFlipY);
+	// mScreen->
+	Render2D.uglyDraw2DStretch(mTexture , mFrame, mX,mY,mLayer,mWidth, mHeight,mRotation,mFlipX,mFlipY);
 }
 
 bool cobraRenderObject::pointCollide(const float& lX, const float& lY)

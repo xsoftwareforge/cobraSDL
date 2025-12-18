@@ -19,7 +19,7 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 // IN THE SOFTWARE.
 //-----------------------------------------------------------------------------
-
+#pragma once
 #ifndef _COBRA_MISC_H_
 #define _COBRA_MISC_H_
 
@@ -28,6 +28,7 @@
 #include <stdarg.h>
 
 #include "cobraMath.h"
+#include "errorlog.h"
 
 
 extern float gFrameTime;
@@ -49,8 +50,8 @@ inline float getGameTime() {
 //     if (glDebugMessageCallback) {
 //         glEnable(GL_DEBUG_OUTPUT);
 //         glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS); // Ensures error is reported exactly when it happens
-//         glDebugMessageCallback(glDebugOutput, NULL);
-//         glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DONT_CARE, 0, NULL, GL_TRUE);
+//         glDebugMessageCallback(glDebugOutput, nullptr);
+//         glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DONT_CARE, 0, nullptr, GL_TRUE);
 //     }
 #ifndef APIENTRY
 #ifdef _WIN32

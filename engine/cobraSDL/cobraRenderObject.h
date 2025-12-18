@@ -24,6 +24,7 @@
 // Author: T.Huehn (XXTH)
 // Desc  : Basic render object
 //-----------------------------------------------------------------------------
+#pragma once
 #ifndef _COBRARENDEROBJECT_H_
 #define _COBRARENDEROBJECT_H_
 

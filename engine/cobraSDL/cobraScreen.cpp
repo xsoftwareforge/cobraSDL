@@ -22,15 +22,8 @@
 
 #include "cobraglobals.h"
 
-#ifdef __EMSCRIPTEN__
-	#include <GLES3/gl3.h>
-	#include <emscripten.h>
-	#include <emscripten/html5.h>
-	#include <emscripten/em_js.h>
-	#include "cobraEmscripten.h"
-#else
-	#include <GL/glew.h>
-#endif
+#include "cobraGL.h"
+#include "cobraEmscripten.h"
 
 #ifdef COBRA_SDL3
 	#include <SDL3/SDL.h>
@@ -41,7 +34,7 @@
 #include "cobraScreen.h"
 #include "errorlog.h"
 #include "misc.h"
-
+#include "cobraRender2D.h"
 
 
 //-------------------------------------------------------------------------------
@@ -65,7 +58,7 @@ CobraScreen::CobraScreen(VideoMode lVM)
 		return;
 	}
 	mSDLVideoFailed = false;
-	mWindow		 = NULL;
+	mWindow		 = nullptr;
 	mScreenMode  = lVM;
 	setWidth(1152);
 	setHeight(648);
@@ -84,10 +77,6 @@ CobraScreen::CobraScreen(VideoMode lVM)
 	mScreenFlags = SDL_WINDOW_OPENGL;
 	mScreenFlags |= SDL_WINDOW_RESIZABLE ;
 
-	mDefaultShaderProgram = mVBO = mVAO = mEBO = 0;
-	mModelLoc = mProjLoc = mTintLoc = mAlphaLoc = mFlipLoc = 0;
-	mTimeLoc = 0;
-	mTexOffsetLoc = mTexSizeLoc = 0;
 
 
 #ifdef __EMSCRIPTEN__
@@ -110,29 +99,23 @@ CobraScreen::CobraScreen(VideoMode lVM)
 //-------------------------------------------------------------------------------
 CobraScreen::~CobraScreen()
 {
+
+	// Shut down your Render2D singleton
+	Render2D.shutdown();
+
 	if (mGL_Context) {
 		#ifdef COBRA_SDL3
 		SDL_GL_DestroyContext(mGL_Context);
 		#else
 		SDL_GL_DeleteContext(mGL_Context);
 		#endif
-		mGL_Context = NULL;
+		mGL_Context = nullptr;
 	}
 
-	if (!mShaderFailed)
-	{
-		// Cleanup
-		glDeleteProgram(mDefaultShaderProgram);
-		glDeleteVertexArrays(1, &mVAO);
-		glDeleteBuffers(1, &mVBO);
-		glDeleteBuffers(1, &mEBO);
-	}
-
-	// glDisable(GL_FRAMEBUFFER_SRGB);  //fix for washed out images ?
 
 	if (mWindow) {
 		SDL_DestroyWindow(mWindow);
-		mWindow = NULL;
+		mWindow = nullptr;
 	}
 }
 //-------------------------------------------------------------------------------
@@ -254,8 +237,8 @@ bool CobraScreen::init()
 		if (glDebugMessageCallback) {
 			glEnable(GL_DEBUG_OUTPUT);
 			glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS); // Ensures error is reported exactly when it happens
-			glDebugMessageCallback(glDebugOutput, NULL);
-			glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DONT_CARE, 0, NULL, GL_TRUE);
+			glDebugMessageCallback(glDebugOutput, nullptr);
+			glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DONT_CARE, 0, nullptr, GL_TRUE);
 			Log("Debug Mode: OpenGL Error Logging Enabled");
 		}
 	#else
@@ -285,20 +268,21 @@ bool CobraScreen::init()
 	}
 
 
-	if (!loadDefaultShader())
-	{
-		mShaderFailed = true; // handled with getVideoFailed
-		return false;
-	} else {
-		mShaderFailed = false;
-	}
-
 	// Set the projection once (or when window resizes)
-	createOrthoMatrix(0.0f, getWidth(), getHeight(), 0.0f, -100.0f, 100.0f, mOrtho);
+	// createOrthoMatrix(0.0f, getWidth(), getHeight(), 0.0f, -100.0f, 100.0f, mOrtho);
+	Render2D.updateOrto(getWidth(), getHeight());
+
 
 #ifdef __EMSCRIPTEN__
 	initEmScripten(this);
 #endif
+
+	if (!Render2D.init()) {
+		// Show a message box or log the error
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Renderer Error",
+								 "Could not initialize 2D Shader system.", nullptr);
+		return false;
+	}
 
 	return true;
 }
@@ -321,7 +305,8 @@ bool CobraScreen::updateWindowSize(S32 lWidth, S32 lHeight)
 		mScaleY = (float)lHeight / (float)getHeight();
 
 		//update
-		createOrthoMatrix(0.0f, getWidth(), getHeight(), 0.0f, -100.0f, 100.0f, mOrtho);
+		// createOrthoMatrix(0.0f, getWidth(), getHeight(), 0.0f, -100.0f, 100.0f, mOrtho);
+		Render2D.updateOrto(getWidth(), getHeight());
 
 
 		// dLog("------------- CobraScreen::updateWindowSize --------------- ");
@@ -365,7 +350,7 @@ bool CobraScreen::setIcon(const char* lFilename)
 
 	SDL_Surface *Icon;
 
-	if( (Icon = SDL_LoadBMP(lFilename)) == NULL)
+	if( (Icon = SDL_LoadBMP(lFilename)) == nullptr)
 	{
 		Log("Unable to load icon: %s", SDL_GetError() );
 		return false;
@@ -403,14 +388,14 @@ bool CobraScreen::setCursor(const char* lFilename,  int hot_x, int hot_y)
 	}
 
 	SDL_Surface *myCursor;
-	if( (myCursor = SDL_LoadBMP(lFilename)) == NULL)
+	if( (myCursor = SDL_LoadBMP(lFilename)) == nullptr)
 	{
 		Log("Unable to load cursor: %s", SDL_GetError() );
 		return false;
 	}
 
 	SDL_Cursor *cursor = SDL_CreateColorCursor(myCursor, hot_x, hot_y);
-	if (cursor == NULL)
+	if (cursor == nullptr)
 	{
 		Log("failed to create cursor: %s", SDL_GetError() );
 		return false;
@@ -423,241 +408,3 @@ bool CobraScreen::setCursor(const char* lFilename,  int hot_x, int hot_y)
 	#endif
 }
 //-------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------
-//FIXME move this to another source file and make it more flexible .. like
-//		loading  shaders
-
-#ifdef __EMSCRIPTEN__
-#define GLSL_VERSION "#version 300 es\n precision highp float;\n"
-#else
-#define GLSL_VERSION "#version 330 core\n"
-#endif
-
-
-const char* vertexShaderSource = GLSL_VERSION
-"layout (location = 0) in vec3 aPos;\n"
-"layout (location = 1) in vec2 aTexCoord;\n"
-"out vec2 TexCoord;\n"
-"uniform mat4 model;\n"
-"uniform mat4 projection;\n"
-"void main() {\n"
-"   gl_Position = projection * model * vec4(aPos, 1.0);\n"
-"   TexCoord = aTexCoord;\n"
-"}\0";
-
-const char* fragmentShaderSource = GLSL_VERSION
-"out vec4 FragColor;\n"
-"in vec2 TexCoord;\n"
-"uniform sampler2D ourTexture;\n"
-"uniform vec4 uTint;\n"
-"uniform float uAlphaThreshold;\n"
-"uniform vec2 uTexOffset;\n"
-"uniform vec2 uTexSize;\n"
-"uniform vec2 uFlip;\n"
-"uniform float uTime;\n"
-"void main() {\n"
-"	 vec2 finalUV = uTexOffset + (TexCoord * uTexSize);\n"
-"    \n"
-
-// --- ADDED: Apply the scrolling offset ---
-// We only modify the X (U) coordinate here for horizontal scroll
-"    finalUV.x += uTime;\n"
-
-// --- Apply the UV Flip ---
-// "    if (uFlip.x < 0.0) finalUV.x = 1.0 - finalUV.x;\n"
-// "    if (uFlip.y < 0.0) finalUV.y = 1.0 - finalUV.y;\n"
-"finalUV = mix(finalUV, 1.0 - finalUV, step(uFlip, vec2(0.0)));\n"
-
-"    vec4 texColor = texture(ourTexture, finalUV);\n"
-"    \n"
-
-// --- Add Gamma Correction Step Here ---
-// Approximate conversion from sRGB (file) to Linear RGB (math space)
-"    texColor.rgb = pow(texColor.rgb, vec3(2.2)); \n"
-"    if (texColor.a <= uAlphaThreshold) {\n"
-"        discard;\n"
-"    }\n"
-"   FragColor = texColor * uTint; \n"
-"}\n";
-//-------------------------------------------------------------------------------
-bool CobraScreen::loadDefaultShader()
-{
-
-	// 2. Shader compile
-	GLuint vertexShader = glCreateShader(GL_VERTEX_SHADER);
-	glShaderSource(vertexShader, 1, &vertexShaderSource, NULL);
-	glCompileShader(vertexShader);
-
-	GLuint fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-	glShaderSource(fragmentShader, 1, &fragmentShaderSource, NULL);
-	glCompileShader(fragmentShader);
-
-	mDefaultShaderProgram = glCreateProgram();
-	glAttachShader(mDefaultShaderProgram, vertexShader);
-	glAttachShader(mDefaultShaderProgram, fragmentShader);
-	glLinkProgram(mDefaultShaderProgram);
-	glDeleteShader(vertexShader);
-	glDeleteShader(fragmentShader);
-
-	GLint success;
-	GLchar infoLog[512];
-
-	glGetProgramiv(mDefaultShaderProgram, GL_LINK_STATUS, &success);
-
-	if (!success) {
-		glGetShaderInfoLog(mDefaultShaderProgram, 512, NULL, infoLog);
-		Log("ERROR::SHADER::COMPILATION_FAILED\n%s", infoLog);
-		//cleanup
-		glDeleteProgram(mDefaultShaderProgram);
-		mDefaultShaderProgram = 0;
-		// bye bye
-		return false;
-	}
-
-
-	// shader variables
-	mModelLoc = glGetUniformLocation(mDefaultShaderProgram, "model");
-	mProjLoc = glGetUniformLocation(mDefaultShaderProgram, "projection");
-	mTintLoc = glGetUniformLocation(mDefaultShaderProgram, "uTint");
-	mAlphaLoc = glGetUniformLocation(mDefaultShaderProgram, "uAlphaThreshold");
-	mTexOffsetLoc = glGetUniformLocation(mDefaultShaderProgram, "uTexOffset");
-	mTexSizeLoc = glGetUniformLocation(mDefaultShaderProgram, "uTexSize");
-	mFlipLoc = glGetUniformLocation(mDefaultShaderProgram, "uFlip");
-	mTimeLoc = glGetUniformLocation(mDefaultShaderProgram, "uTime");
-
-
-
-
-	// FIXME that should not added here ... hackfest
-	float vertices[] = {
-		0.5f,  0.5f, 0.0f,  1.0f, 1.0f, // Top Right
-		0.5f, -0.5f, 0.0f,  1.0f, 0.0f, // Bottom Right
-		-0.5f, -0.5f, 0.0f,  0.0f, 0.0f, // Bottom Left
-		-0.5f,  0.5f, 0.0f,  0.0f, 1.0f  // Top Left
-	};
-
-
-	unsigned int indices[] = {
-		0, 1, 3,
-		1, 2, 3
-	};
-
-	// GLuint VBO, VAO, EBO;
-	glGenVertexArrays(1, &mVAO);
-	glGenBuffers(1, &mVBO);
-	glGenBuffers(1, &mEBO);
-
-	glBindVertexArray(mVAO);
-
-	glBindBuffer(GL_ARRAY_BUFFER, mVBO);
-	glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
-	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mEBO);
-	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
-
-	// Attribut 0: Position
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
-	glEnableVertexAttribArray(0);
-	// Attribut 1: Textur
-	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
-	glEnableVertexAttribArray(1);
-
-	return true;
-}
-//-------------------------------------------------------------------------------
-bool CobraScreen::uglyDraw2DStretch (
-		CobraTexture* limg,
-		const S32& limgId,
-		const float& lx,
-		const float& ly,
-		const float& lz,
-		const S32& lw,
-		const S32& lh,
-		const float& lrot,
-		const bool& lflipX,
-		const bool& lflipY,
-		const F32& lAlpha,  	// = 0.1f,
-		const bool& ldoBlend ,  //=false,
-		const Color4F& lColor   //= { 1.0f, 1.0f, 1.0f, 1.0f }
-	)
-{
-	DrawParams2D dp; // Creates the object
-	dp.image = limg;
-	dp.imgId = limgId;
-	dp.x = lx;
-	dp.y = ly;
-	dp.z = lz;
-	dp.w = lw;
-	dp.h = lh;
-	dp.rot = lrot;
-	dp.flipX = lflipX;
-	dp.flipY = lflipY;
-	dp.alpha = lAlpha;
-	dp.doBlend = ldoBlend;
-	dp.color = lColor;
-
-	return draw2D(dp);
-}
-//-------------------------------------------------------------------------------
-bool CobraScreen::draw2D(const DrawParams2D& dp)
-{
-
-	if (!dp.image || !dp.image->getHandle() || mShaderFailed ) {
-		//Log("invalid image or image handle!");
-		return false;
-	}
-
-	glUseProgram(mDefaultShaderProgram);
-    //update the projection
-	glUniformMatrix4fv(mProjLoc, 1, GL_FALSE, mOrtho);
-
-	// update the model
-	float model[16];
-
-	glUniform2f(mFlipLoc, dp.flipX ? -1.f : 1.f, dp.flipY ? -1.f : 1.f);
-
-	if ( dp.horizontalScrollSpeed != 0.f )
-	{
-		float totalOffset = getGameTime() * dp.horizontalScrollSpeed;
-		// Send the offset to the shader
-		glUniform1f(mTimeLoc, totalOffset);
-	} else {
-		glUniform1f(mTimeLoc, 0.f);
-	}
-
-	calculateModelMatrix(dp.x, dp.y, -dp.z, dp.rot, dp.w, dp.h, model);
-	glUniformMatrix4fv(mModelLoc, 1, GL_FALSE, model);
-
-	glDisable(GL_CULL_FACE); // Safety first!
-
-	if ( dp.doBlend )
-	{
-		glEnable(GL_BLEND);
-		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-	}
-	glUniform4f(mTintLoc, dp.color.r, dp.color.g, dp.color.b, dp.color.a);
-
-
-	if (dp.alpha > 0.0f) {
-		glUniform1f(mAlphaLoc, dp.alpha);
-	}
-
-	// setup texture position and size by imageID (lImgId)
-	Point2F lTexPosition, lTexSize;
-	dp.image->getTextureRectById( dp.imgId, lTexPosition, lTexSize );
-	glUniform2f(mTexOffsetLoc, lTexPosition.x, lTexPosition.y);
-	glUniform2f(mTexSizeLoc, lTexSize.x, lTexSize.y ); // Pass the width/height of the tile in UV space
-
-
-	glBindVertexArray(mVAO); // Binds the recipe
-	glBindTexture(GL_TEXTURE_2D, dp.image->getHandle());
-	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-
-
-	if (dp.doBlend)
-		glDisable(GL_BLEND);
-
-	glUseProgram(0); //unload again ... for future use
-
-	return true;
-}

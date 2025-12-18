@@ -42,7 +42,7 @@ public:
 	{
 		Parent::Draw();
 		//FIXME uglyDraw2DStretch
-        getScreen()->uglyDraw2DStretch(mFishTexture ,0, getX(),getY(),getLayer(),getCharHeight(), getCharHeight(), 0,false,false);
+        Render2D.uglyDraw2DStretch(mFishTexture ,0, getX(),getY(),getLayer(),getCharHeight(), getCharHeight(), 0,false,false);
 
 	}
 

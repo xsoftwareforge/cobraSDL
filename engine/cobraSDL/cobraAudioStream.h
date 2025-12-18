@@ -25,6 +25,7 @@
 // @Desc    AudioStream SDL / wav
 // @created 2024-12-06
 //-----------------------------------------------------------------------------
+#pragma once
 #ifndef _COBRAAUDIOSTREAM_H_
 #define _COBRAAUDIOSTREAM_H_
 
@@ -62,12 +63,12 @@ public:
      : mInitDone(false)
      , mPlaying(false)
      , mLooping(false)
-     , mStream(NULL)
-     , mWavData(NULL)
+     , mStream(nullptr)
+     , mWavData(nullptr)
      , mWaveDataLen(0)
      , mGain(1.f)
 #ifndef COBRA_SDL3
-     , mMixBuffer(NULL)
+     , mMixBuffer(nullptr)
      , mMixBufferLen(0)
      , mConvertedBuffer(false)
 #endif
@@ -75,7 +76,7 @@ public:
         setVisible(false); //sound does not need draw
 
 #ifdef COBRA_SDL3
-        mAudioDevice =  SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, NULL);
+        mAudioDevice =  SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, nullptr);
         if (mAudioDevice != 0) {
             dLog("Open audio device: %d", mAudioDevice);
             mInitDone = loadWAV(lFilename);
@@ -92,7 +93,7 @@ public:
     #ifdef COBRA_SDL3
         if (mStream) {
             SDL_DestroyAudioStream(mStream);
-            mStream = NULL;
+            mStream = nullptr;
         }
     #endif
         if (mAudioDevice != 0) {
@@ -102,7 +103,7 @@ public:
 #ifndef COBRA_SDL3
         if (mMixBuffer) {
             SDL_free(mMixBuffer);
-            mMixBuffer = NULL;
+            mMixBuffer = nullptr;
             mMixBufferLen = 0;
         }
 #endif
@@ -115,7 +116,7 @@ public:
             else
                 SDL_FreeWAV(mWavData);
         #endif
-            mWavData = NULL;
+            mWavData = nullptr;
         }
     }
 

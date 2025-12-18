@@ -25,16 +25,16 @@
 // Author: T.Huehn (XXTH)
 // Desc  : Texture Class
 //-----------------------------------------------------------------------------
+#pragma once
 #ifndef _COBRATEXTURE_H_
 #define _COBRATEXTURE_H_
 
+#include "cobraGL.h"
 #include "cobraglobals.h"
 #ifdef COBRA_SDL3
 	#include <SDL3/SDL.h>
-	#include <SDL3/SDL_opengl.h>
 #else
 	#include <SDL2/SDL.h>
-	#include <SDL2/SDL_opengl.h>
 #endif
 
 #include <vector>

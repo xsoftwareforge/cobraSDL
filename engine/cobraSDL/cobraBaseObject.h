@@ -24,7 +24,7 @@
 // Author: T.Huehn (XXTH)
 // Desc  : Base class for inheritance
 //-----------------------------------------------------------------------------
-
+#pragma once
 #ifndef _COBRABASE_H_
 #define _COBRABASE_H_
 

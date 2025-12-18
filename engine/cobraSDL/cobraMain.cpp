@@ -56,13 +56,13 @@ CobraMain::CobraMain() {
 
 	mSettings.Caption        = "Cobra";
 	mSettings.Version        = "0.251215";
-	mSettings.IconFilename   = NULL;
-	mSettings.CursorFilename = NULL;
+	mSettings.IconFilename   = nullptr;
+	mSettings.CursorFilename = nullptr;
 	mSettings.cursorHotSpotX = 0;
 	mSettings.cursorHotSpotY = 0;
 
-	mScreen = NULL;
-	mEngineQuadtree = NULL;
+	mScreen = nullptr;
+	mEngineQuadtree = nullptr;
 }
 
 CobraMain::~CobraMain() {
@@ -96,7 +96,7 @@ bool CobraMain::Initialize()
 	mLastTick = SDL_GetPerformanceCounter(); //SDL_GetTicks64();
 
 	//seed random number generator
-    srand((unsigned) time(NULL));
+    srand((unsigned) time(nullptr));
 
 	mScreen = new CobraScreen();
 	if(mScreen->getVideoFailed())
@@ -248,7 +248,7 @@ CobraTexture* CobraMain::loadTexture(const char* filename, int cols, int rows, b
 	if (!result->loadTexture(filename, setColorKeyAtZeroPixel)){
 		Log("Cannot load graphic: %s", SDL_GetError() );
 		assert (false); //call assert!
-		return NULL;
+		return nullptr;
 	}
 	result->setParts(cols,rows);
 	mTextures.push_back(result);
@@ -314,7 +314,7 @@ cobraRenderObject* CobraMain::rayCast( const Point2I& lPos )
 	}
 	dLog("-----------------------------------");
 
-	return NULL;
+	return nullptr;
 
 }
 //--------------------------------------------------------------------------------------
@@ -492,7 +492,7 @@ void CobraMain::IterateFrame() {
 	if (!mAppStatus.Visible || mAppStatus.Paused) {
 		#ifndef __EMSCRIPTEN__
 		// Only block on native desktop; Web must never block
-		SDL_WaitEventTimeout(NULL, 100);
+		SDL_WaitEventTimeout(nullptr, 100);
 		#endif
 		mLastTick = SDL_GetPerformanceCounter();
 		return;
@@ -649,7 +649,7 @@ void CobraMain::IterateFrame() {
 //
 // 		if(!mAppStatus.Visible || mAppStatus.Paused)
 // 		{
-// 			SDL_WaitEvent(NULL);
+// 			SDL_WaitEvent(nullptr);
 // 			mLastTick = SDL_GetPerformanceCounter(); //SDL_GetTicks64(); //<< set lastTick else we get out of sync!!
 // 		}
 // 		else

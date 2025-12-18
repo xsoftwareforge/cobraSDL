@@ -52,12 +52,12 @@ bool cobraAudioStream::loadWAV(const char * lFilename)
 
     if (mStream) {
         SDL_DestroyAudioStream(mStream);
-        mStream = NULL;
+        mStream = nullptr;
     }
 
     if (mWavData) {
         SDL_free(mWavData);
-        mWavData = NULL;
+        mWavData = nullptr;
         mWaveDataLen = 0;
     }
 
@@ -70,7 +70,7 @@ bool cobraAudioStream::loadWAV(const char * lFilename)
         return false;
     }
 
-    mStream = SDL_CreateAudioStream(&spec, NULL);
+    mStream = SDL_CreateAudioStream(&spec, nullptr);
     if (!mStream) {
         Log("Couldn't create audio stream: %s", SDL_GetError());
         return false;
@@ -79,7 +79,7 @@ bool cobraAudioStream::loadWAV(const char * lFilename)
     if (!SDL_BindAudioStream(mAudioDevice, mStream)) {
         Log("Failed to bind '%s' stream to device: %s", lFilename, SDL_GetError());
         SDL_DestroyAudioStream(mStream);
-        mStream = NULL;
+        mStream = nullptr;
         return false;
     }
 
@@ -177,19 +177,19 @@ bool cobraAudioStream::loadWAV(const char * lFilename)
             SDL_free(mWavData);
         else
             SDL_FreeWAV(mWavData);
-        mWavData = NULL;
+        mWavData = nullptr;
         mWaveDataLen = 0;
         mConvertedBuffer = false;
     }
 
     if (mMixBuffer) {
         SDL_free(mMixBuffer);
-        mMixBuffer = NULL;
+        mMixBuffer = nullptr;
         mMixBufferLen = 0;
     }
 
     SDL_AudioSpec spec;
-    Uint8* wavData = NULL;
+    Uint8* wavData = nullptr;
     Uint32 wavLen = 0;
 
     if (!SDL_LoadWAV(lFilename, &spec, &wavData, &wavLen)) {
@@ -200,7 +200,7 @@ bool cobraAudioStream::loadWAV(const char * lFilename)
     SDL_AudioSpec obtained;
     SDL_zero(obtained);
 
-    mAudioDevice = SDL_OpenAudioDevice(NULL, 0, &spec, &obtained, SDL_AUDIO_ALLOW_ANY_CHANGE);
+    mAudioDevice = SDL_OpenAudioDevice(nullptr, 0, &spec, &obtained, SDL_AUDIO_ALLOW_ANY_CHANGE);
     if (mAudioDevice == 0) {
         Log("Failed to open audio device for '%s': %s", lFilename, SDL_GetError());
         SDL_FreeWAV(wavData);

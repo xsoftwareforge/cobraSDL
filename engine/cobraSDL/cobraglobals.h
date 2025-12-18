@@ -24,7 +24,7 @@
 // Author: T.Huehn (XXTH)
 // Desc  : Globals
 //-----------------------------------------------------------------------------
-
+#pragma once
 #ifndef _COBRAGLOBALS_H_
 #define _COBRAGLOBALS_H_
 
@@ -57,16 +57,16 @@
 
 
 #undef  SAFE_DELETE
-#define SAFE_DELETE(a) if( (a) != NULL ) delete (a); (a) = NULL;
+#define SAFE_DELETE(a) if( (a) != nullptr ) delete (a); (a) = nullptr;
 
 #undef  SAFE_DELETE_ARRAY
-#define SAFE_DELETE_ARRAY(a) if( (a) != NULL ) delete [] (a); (a) = NULL;
+#define SAFE_DELETE_ARRAY(a) if( (a) != nullptr ) delete [] (a); (a) = nullptr;
 
 #undef  SAFE_DELETE_OBJECT
-#define SAFE_DELETE_OBJECT(a) if( (a) != NULL ) (a)->deleteObject(); (a) = NULL;
+#define SAFE_DELETE_OBJECT(a) if( (a) != nullptr ) (a)->deleteObject(); (a) = nullptr;
 
 #undef  SAFE_FREE
-#define SAFE_FREE(a)   if( (a) != NULL ) dFree (a); (a) = NULL;
+#define SAFE_FREE(a)   if( (a) != nullptr ) dFree (a); (a) = nullptr;
 
 #define BIT(x) (1 << (x))           ///< Returns value with bit x set (2^x)
 
@@ -100,15 +100,15 @@ typedef unsigned int   UTF32;       ///< Compiler independent 32 bit Unicode enc
 
 //------------------------------------------------------------------------------
 //------------------------------------- EnhancedTypes
-typedef struct {
+struct Vertex {
     F32 position[3]; // X, Y, Z
     F32 texCoord[2]; // U, V
-} Vertex;
+};
 //-----
 
-typedef struct {
+struct Color4F {
     F32 r,g,b,a;
-} Color4F;
+};
 
 
 //-----
