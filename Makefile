@@ -5,8 +5,8 @@ WEBDIST_DIR = dist_web
 EMSCRIPTEN_TOOLCHAIN = /usr/lib/emscripten/cmake/Modules/Platform/Emscripten.cmake
 DEMO_DIRS = FishTankDemo TickTacToe
 
-# Parallel Build Detection (2025 best practice)
-# Uses all available cores on Linux/macOS, defaults to 4 if detection fails
+# Parallel Build Detection
+# Uses all available cores on Linux/FreeBSD, defaults to 4 if detection fails
 JOBS := -j $(shell nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
 
 # Tool Detection
