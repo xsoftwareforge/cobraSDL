@@ -343,7 +343,9 @@ void CobraMain::Draw() {
 }
 //--------------------------------------------------------------------------------------
 #ifdef __EMSCRIPTEN__
-
+//-------------------------------------------------------------------------------
+// Audio webGL :
+//-------------------------------------------------------------------------------
 void HandleAudioResume() {
 	// This JavaScript snippet checks if the context is suspended and resumes it.
 	// In SDL, the AudioContext is usually stored on the 'Module' or 'SDL2' object.
@@ -359,8 +361,9 @@ void HandleAudioResume() {
 		}
 	});
 }
-
-
+//-------------------------------------------------------------------------------
+// webGL main loop:
+//-------------------------------------------------------------------------------
 // This wrapper bridges the C-style callback to your C++ class instance
 void emscripten_loop_wrapper(void* arg)
 {
@@ -431,15 +434,14 @@ void CobraMain::IterateFrame() {
 				getScreen()->updateWindowSize((int)E.window.data1, (int)E.window.data2);
 				onWindowSizeChanged();
 				break;
-			case SDL_EVENT_MOUSE_MOTION: {
+			case SDL_EVENT_MOUSE_MOTION:
 				float lX, lY;
-				SDL_GetMouseState(&lX, &lY);
+				lX = E.motion.x;
+				lY = E.motion.y;
+				mAppStatus.RealMousePos = { (int) lX, (int)lY };
 				mAppStatus.MouseX = (int)(lX / mScreen->getScaleX());
 				mAppStatus.MouseY = (int)(lY / mScreen->getScaleY());
-				// mAppStatus.MouseX = (int)(lX * mScreen->getScaleX());
-				// mAppStatus.MouseY = (int)(lY * mScreen->getScaleY());
 				break;
-			}
 			case SDL_EVENT_KEY_UP:
 			case SDL_EVENT_KEY_DOWN:
 				onKeyEvent(E.key);
@@ -463,6 +465,7 @@ void CobraMain::IterateFrame() {
 			case SDL_MOUSEMOTION: {
 				int lxi, lyi;
 				SDL_GetMouseState(&lxi, &lyi);
+				mAppStatus.RealMousePos = {lxi, lyi };
 				mAppStatus.MouseX = (int)((float)lxi / mScreen->getScaleX());
 				mAppStatus.MouseY = (int)((float)lyi / mScreen->getScaleY());
 				break;

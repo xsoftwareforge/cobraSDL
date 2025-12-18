@@ -105,11 +105,11 @@ public:
 	void setSpeed(const F32& speed) { this->mSpeed = speed; }
 	void setDirX(const F32& dirX) { this->mDirX = dirX; }
 	void setDirY(const F32& dirY) { this->mDirY = dirY; }
-	void setFlipX(bool flipX) { this->mFlipX = flipX; }
-	void setFlipY(bool flipY) { this->mFlipY = flipY; }
+	void setFlipX(const bool& flipX) { this->mFlipX = flipX; }
+	void setFlipY(const bool& flipY) { this->mFlipY = flipY; }
 	void setFramesStart(const S32& framesStart)  { mFramesStart = framesStart; }
 	void setFramesEnd( const S32& framesEnd)  { mFramesEnd = framesEnd; }
-	void setAnimationDelay( S32 animationDelay)  { mAnimationDelay = animationDelay; }
+	void setAnimationDelay(const S32& animationDelay)  { mAnimationDelay = animationDelay; }
 	void setTexture( CobraTexture* texture)  { mTexture = texture; }
 
 	bool pointCollide(const F32& lX, const F32& lY);

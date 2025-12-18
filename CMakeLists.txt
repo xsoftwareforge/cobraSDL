@@ -15,6 +15,33 @@ if (NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type (Debug/Release/RelWithDebInfo/MinSizeRel)" FORCE)
 endif()
 
+
+
+# --- Optimmize for speed  ---
+include(CheckIPOSupported)
+check_ipo_supported(RESULT ipo_supported)
+
+if(ipo_supported)
+    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
+    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO ON)
+    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL ON)
+
+    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_DEBUG OFF)
+endif()
+
+add_library(cobra_speed_profile INTERFACE)
+target_compile_options(cobra_speed_profile INTERFACE
+    $<$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>:
+        $<$<CXX_COMPILER_ID:MSVC>:/O2 /Oi /Ot>
+        $<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>>:-O3 $<$<NOT:$<BOOL:${EMSCRIPTEN}>>:-march=native>>
+    >
+)
+if(EMSCRIPTEN)
+    # Global für Release-Builds auf dem Web
+    add_link_options("$<$<CONFIG:Release>:-O3>")
+    add_link_options("$<$<CONFIG:MinSizeRel>:-Oz>")
+endif()
+
 # --- Directories ---
 set(ENGINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/engine/cobraSDL")
 set(DEMO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/FishTankDemo")
@@ -72,6 +99,7 @@ else()
     list(APPEND COBRA_LIBS GLEW::GLEW)
 endif()
 
+
 # --- Engine Target ---
 add_library(cobraSDL_engine STATIC ${ENGINE_SOURCES})
 
@@ -81,9 +109,12 @@ target_include_directories(cobraSDL_engine
         ${CMAKE_CURRENT_SOURCE_DIR}/engine
 )
 
-target_link_libraries(cobraSDL_engine PUBLIC ${COBRA_LIBS})
+# Alle Links in einem Aufruf zusammenfassen
+target_link_libraries(cobraSDL_engine PUBLIC ${COBRA_LIBS} cobra_speed_profile)
+
 target_compile_definitions(cobraSDL_engine PUBLIC ${COBRA_SDL_DEFINE})
 target_compile_definitions(cobraSDL_engine PUBLIC $<$<CONFIG:Debug>:COBRA_DEBUG>)
+
 
 # --- FishTank Demo ---
 option(BUILD_FISHTANK_DEMO "Build the FishTank demo game" ON)

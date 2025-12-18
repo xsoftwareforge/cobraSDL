@@ -71,6 +71,7 @@ private:
 	bool mVsync;
 	bool mScaleScreen;
 	float mScaleX, mScaleY;
+
 	const char* mCaption;
 	S32  mFsaa;
 	Vector2i mMinWindowSize;
@@ -86,6 +87,9 @@ private:
 	GLuint mModelLoc, mProjLoc, mTintLoc, mAlphaLoc, mFlipLoc;
 	GLint  mTexOffsetLoc, mTexSizeLoc ;
 	GLint  mTimeLoc = 0;
+
+	Vector2i mRealScreenSize = { 1152, 648 };
+	Vector2i mRealMousePos = { 0, 0 };
 
 	float mOrtho[16] = {0.0f}; // C++11 and later
 
@@ -110,11 +114,13 @@ public:
 	S32  getHeight()	 const { return _mHeight; }
 	S32  getCenterX()	 const { return _mCenterX; }
 	S32  getCenterY()	 const { return _mCenterY; }
+	Vector2i getRealScreenSize() const { return mRealScreenSize; }
 
 	float getScaleX() const {return mScaleX;}
 	float getScaleY() const {return mScaleY;}
 	void  setScaleX(const float& value ) {mScaleX = value;}
 	void  setScaleY(const float& value ) {mScaleY = value;}
+
 
 	bool getFullScreen() const { return mFullScreen; }
 	bool getVsync()		 const { return mVsync; }

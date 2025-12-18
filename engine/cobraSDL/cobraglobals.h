@@ -137,6 +137,7 @@ typedef struct
     bool KeyboardFocus;
     S32  MouseX;
     S32  MouseY;
+    Vector2i RealMousePos;
 }
 S_AppStatus;
 

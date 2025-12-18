@@ -129,24 +129,19 @@ bool DemoGame::Initialize() {
 	queueObject(mLabel1);
 
 	mLabel2 = new cobraBitmapFont(mMono16Tex, getScreen());
-	mLabel2->set("XX XX XX", 450,13, 13, 28, { 1.f, 1.f, 1.f, LabelAlpha });
+	mLabel2->set("XX XX XX", 250,13, 13, 28, { 1.f, 1.f, 1.f, LabelAlpha });
 	mLabel2->setLayer(0.f); //push to front
 	queueObject(mLabel2);
 
-#ifndef __EMSCRIPTEN__ //FIXME XXTH_TEST
 	mLabel1->setVisible(false);
 	mLabel2->setVisible(false);
+
+	//mobile webGL debug i want to see whats going on
+#if defined(__EMSCRIPTEN__) && defined(COBRA_DEBUG)
+	mLabel2->setVisible(true);
 #endif
 
 	// ************ SOUNDS ******************
-	//test audio
-	/* FIXME MUSIC
-	mShortSample = new cobraAudioStream("fishArt/sound/short_sample.wav");
-	mShortSample->setLooping(true);
-	queueObject(mShortSample);
-	mShortSample->play();
-	*/
-
 	mPling = new cobraAudioStream("fishArt/sound/pling.wav");
 	mPling->setGain(0.2f);
 	//optional : only needed when looping , but also does cleanup on exit!
@@ -323,7 +318,20 @@ void DemoGame::Update(const double& dt)
 	}
 
 	mLabel1->setCaption("%zu fishes, dt: %02.f / %02.f, FPS:%8.1f FrameTime:%8.6f GameTime:%8.6f", mFishes.size(), mSettings.minDt, dt, getFPS(), getFrameTime(), getGameTime());
-	mLabel2->setCaption( "MOUSE x:%d, y:%d",getStatus().MouseX, getStatus().MouseY);
+
+#ifndef COBRA_DEBUG
+	mLabel2->setCaption( "MOUSE x:%d(%d), y:%d(%d), Screen %d,%d Scale %4.2f, %4.2f"
+			,getStatus().MouseX, getStatus().RealMousePos.x
+			, getStatus().MouseY, getStatus().RealMousePos.y
+			, getScreen()->getRealScreenSize().x, getScreen()->getRealScreenSize().y
+			, getScreen()->getScaleX(), getScreen()->getScaleY()
+			);
+#else
+	mLabel2->setCaption( "MOUSE x:%d, y:%d"
+	  , getStatus().MouseX
+	  , getStatus().MouseY
+	);
+	#endif
 
 	// update display fishcount
 	for (int i = 0 ; i < FishTypeCount; i++) {

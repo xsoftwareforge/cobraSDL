@@ -171,9 +171,12 @@ void CobraTexture::bindOpenGL(SDL_Surface* lSurface)
     return;
   }
 
-  // MANDATORY FOR WEBGL: Convert surface to a supported format (RGBA)
-  // WebGL does NOT support GL_BGR or GL_BGRA (0x80e0 / 0x80e1)
+
+#ifdef COBRA_SDL3
   SDL_Surface* formattedSurface = SDL_ConvertSurface(lSurface, SDL_PIXELFORMAT_RGBA32);
+#else  //SDL2
+  SDL_Surface* formattedSurface = SDL_ConvertSurfaceFormat(lSurface, SDL_PIXELFORMAT_RGBA32, 0);
+#endif
   if (!formattedSurface) {
     Log("Failed to convert surface for OpenGL upload");
     return;
@@ -205,8 +208,13 @@ void CobraTexture::bindOpenGL(SDL_Surface* lSurface)
 
                glGenerateMipmap(GL_TEXTURE_2D);
 
-               // Clean up the converted surface
-               SDL_DestroySurface(formattedSurface);
+              // Clean up the converted surface
+               #ifdef COBRA_SDL3
+                  SDL_DestroySurface(formattedSurface);
+               #else  //SDL2
+                  SDL_FreeSurface(formattedSurface);
+               #endif
+
 
                if (mHandle == 0) {
                  Log("Failed to bind OpenGL Texture: %s", mFileName);

@@ -53,7 +53,7 @@ public:
 
 		setSpeed ((float)RandInRange(0.01f, 0.06f));
 
-#ifndef __EMSCRIPTEN__ //drives me crazy while debugging on smartphone
+#ifdef COBRA_DEBUG //this sucks on webGL
 		Log("Fish (%d) x:%f, y:%f speed:%f",mFishType,  getX(),getY(),getSpeed());
 #endif
 
@@ -67,27 +67,51 @@ public:
 
 	}
 
-	virtual void Update(const double& dt)  override
+	virtual void Update(const double& dt) override
 	{
 		Parent::Update(dt);
-		myFish* f = this;
-		if (f->getFlipX())
-		{
-			f->setX(f->getX() - f->getSpeed()*dt);
-			if (f->getX() < -100.f) {
-				f->setFlipX (!f->getFlipX());
-				f->setY((float)RandInt(30,getScreen()->getHeight()-80 ));
-		   }
-		} else {
-			f->setX(f->getX() + f->getSpeed()*dt);
-			if (f->getX() > (float)getScreen()->getWidth() + 100.f)
-			{
-				f->setFlipX(!f->getFlipX());
-				f->setY((float)RandInt(30,getScreen()->getHeight()-80 ));
-			}
-		}
 
-	} //update)
+		// 1. Use local variables to avoid multiple getter calls
+		float currentX = getX();
+		bool isFlipped = getFlipX();
+		float speed = getSpeed() * static_cast<float>(dt);
+		float screenWidth = static_cast<float>(getScreen()->getWidth());
+
+		// 2. Consolidate movement logic
+		currentX += (isFlipped ? -speed : speed);
+		setX(currentX);
+
+		// 3. Unified boundary check
+		bool outLeft = (isFlipped && currentX < -100.0f);
+		bool outRight = (!isFlipped && currentX > screenWidth + 100.0f);
+
+		if (outLeft || outRight)
+		{
+			setFlipX(!isFlipped);
+			setY(static_cast<float>(RandInt(30, getScreen()->getHeight() - 80)));
+		}
+	}
+	// virtual void Update(const double& dt)  override
+	// {
+	// 	Parent::Update(dt);
+	// 	myFish* f = this;
+	// 	if (f->getFlipX())
+	// 	{
+	// 		f->setX(f->getX() - f->getSpeed()*dt);
+	// 		if (f->getX() < -100.f) {
+	// 			f->setFlipX (!f->getFlipX());
+	// 			f->setY((float)RandInt(30,getScreen()->getHeight()-80 ));
+	// 	   }
+	// 	} else {
+	// 		f->setX(f->getX() + f->getSpeed()*dt);
+	// 		if (f->getX() > (float)getScreen()->getWidth() + 100.f)
+	// 		{
+	// 			f->setFlipX(!f->getFlipX());
+	// 			f->setY((float)RandInt(30,getScreen()->getHeight()-80 ));
+	// 		}
+	// 	}
+ //
+	// } //update)
 	virtual void Draw() override
 	{
 		Parent::Draw();
