@@ -77,5 +77,5 @@ Notes:
         endif()
 
     ```
-5. Configure/build as usual; your new binary will be placed next to its assets in `MyGame/` or `MyGame/`.
+5. Configure/build as usual; your new binary will be placed next to its assets in `MyGame/`.
 
