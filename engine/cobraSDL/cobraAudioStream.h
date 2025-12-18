@@ -77,7 +77,7 @@ public:
 #ifdef COBRA_SDL3
         mAudioDevice =  SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, NULL);
         if (mAudioDevice != 0) {
-            Log("Open audio device: %d", mAudioDevice);
+            dLog("Open audio device: %d", mAudioDevice);
             mInitDone = loadWAV(lFilename);
         }
         else

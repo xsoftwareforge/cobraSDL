@@ -109,7 +109,7 @@ bool CobraTexture::loadTexture(const char* filename, bool setColorKeyAtZeroPixel
       //SDL_SetSurfaceColorKey does not work like i want, so make it the hardcore way
       if (SDL_ReadSurfacePixel(dummySurface, 0, 0, &red, &green, &blue, &alpha))
       {
-        Log("setColorKeyAtZeroPixel - file:%s, pixel 0,0 is: %d, %d, %d, %d", filename, red, green, blue, alpha);
+        dLog("setColorKeyAtZeroPixel - file:%s, pixel 0,0 is: %d, %d, %d, %d", filename, red, green, blue, alpha);
         for (int x = 0; x < mW; x++)
           for (int y = 0; y < mH; y++)
           {
@@ -150,7 +150,7 @@ bool CobraTexture::loadTexture(const char* filename, bool setColorKeyAtZeroPixel
 
 	if (setColorKeyAtZeroPixel)
     {
-      Log("setColorKeyAtZeroPixel not implemented in SDL2 !!!!!");
+      dLog("setColorKeyAtZeroPixel not implemented in SDL2 !!!!!");
       bindOpenGL(lSurface);
     } else {
       bindOpenGL(lSurface);
