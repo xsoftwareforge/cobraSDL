@@ -18,7 +18,6 @@ Notes:
 - Executables are placed next to their assets:
   - FishTank: `FishTankDemo/FishTankDemo_Debug_SDL<2|3>.x86_64` or `FishTankDemo/FishTankDemo_Release_SDL<2|3>.x86_64`
   - TicTacToe: `TickTacToe/TicTacToe_Debug_SDL<2|3>.x86_64` or `TickTacToe/TicTacToe_Release_SDL<2|3>.x86_64`
-- To use the bundled SDL3 source in `cobraSDL/SDL`, configure with `-DCOBRA_SDL_VERSION=3 -DCOBRA_USE_BUNDLED_SDL3=ON`.
 
 ### Build with Emscripten on (Arch) Linux 
     
