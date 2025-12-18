@@ -83,7 +83,7 @@ bool InitErrorLog(const char* log_file, const char* app_name, const char* app_ve
 		snprintf(gLogFilePath, sizeof(gLogFilePath), "%s", log_file);
 	}
 
-	Log("%s V%s -- Log Init...\n\n", 
+	Log("%s V%s -- Log Init...",
 		app_name, app_version);						// We Print The Name Of The App In The Log
 	if (gLogFilePath[0])
 		SDL_Log("Writing cobraSDL log to: %s", gLogFilePath);
@@ -93,7 +93,7 @@ bool InitErrorLog(const char* log_file, const char* app_name, const char* app_ve
 
 void CloseErrorLog(void)							// Closes Error Logging
 {
-	Log("\n-- Closing Log...\n");					// Print The End Mark
+	Log("-- Closing Log...");					// Print The End Mark
 
 	if(ErrorLog)									// If The File Is Open
 	{

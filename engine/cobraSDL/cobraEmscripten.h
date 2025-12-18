@@ -45,7 +45,7 @@ extern "C" {
         if (g_CobraScreen)
         {
             g_CobraScreen->updateWindowSize(w,h);
-            Log("Engine Viewport Updated to Landscape: %d, %d\n", w,h);
+            Log("Engine Viewport Updated to Landscape: %d, %d", w,h);
         }
     }
 }
@@ -73,7 +73,7 @@ EM_JS(void, lock_orientation_landscape, (int targetWidth, int targetHeight), {
             _bridge_update_size(targetWidth, targetHeight);
 
         }).catch(function(error) {
-            Log("Lock failed:%s\n", error);
+            Log("Lock failed:%s", error);
         });
     }
 });
@@ -84,7 +84,7 @@ void restore_canvas_size()
     int h = g_CobraScreen->getHeight();
 
     g_CobraScreen->updateWindowSize(w,h);
-    Log("Engine Viewport restored to: %d, %d\n", w,h);
+    Log("Engine Viewport restored to: %d, %d", w,h);
 
     emscripten_set_canvas_element_size("#canvas", w, h);
 
@@ -113,7 +113,7 @@ void update_final_dimensions(void* userData) {
     // g_CobraScreen->setScaleX((float)engineW / (float)cssW);
     // g_CobraScreen->setScaleY((float)engineH / (float)cssH);
     //
-    // Log(" Mouse scale set to  %4.2f,%4.2f\n", g_CobraScreen->getScaleX(), g_CobraScreen->getScaleY());
+    // Log(" Mouse scale set to  %4.2f,%4.2f", g_CobraScreen->getScaleX(), g_CobraScreen->getScaleY());
 
 }
 

@@ -82,9 +82,9 @@ bool CobraMain::Initialize()
 	InitErrorLog("cobraSDL.log",this->mSettings.Caption,this->mSettings.Version);
 #endif
 #ifdef COBRA_SDL3
-	Log("Running on SDL3\n");
+	Log("Running on SDL3");
 #else
-	Log("Running on SDL2\n");
+	Log("Running on SDL2");
 #endif
 
 
@@ -101,16 +101,16 @@ bool CobraMain::Initialize()
 	mScreen = new CobraScreen();
 	if(mScreen->getVideoFailed())
 	{
-		Log("Failed to init  Video / Audio  or Shader \n");
+		Log("Failed to init  Video / Audio  or Shader");
 		return false;
 	}
-	Log("Setup Screen: Resolution:%d x %d, FullScreen: %d\n"
+	Log("Setup Screen: Resolution:%d x %d, FullScreen: %d"
 		,mSettings.ScreenWidth,mSettings.ScreenHeight, mSettings.FullScreen);
 
 
 	if (!mScreen->prepareMode(mSettings))
 	{
-		Log("Failed to prepareMode(%d,%d,%d,%d,%d)\n",mSettings.ScreenWidth,mSettings.ScreenHeight, mSettings.FullScreen, mSettings.Vsync,mSettings.Fsaa);
+		Log("Failed to prepareMode(%d,%d,%d,%d,%d)",mSettings.ScreenWidth,mSettings.ScreenHeight, mSettings.FullScreen, mSettings.Vsync,mSettings.Fsaa);
 		return false;
 	}
 	if (!mScreen->init())
@@ -136,7 +136,7 @@ bool CobraMain::Initialize()
 	Log("---------------------------------------");
 #ifdef COBRA_SDL3 //port back to SDL2 or not it's
 	//experimenting SDL_GetCPUCount
-	Log("CPU Cores: %d with %dbytes cache, %dMiB RAM.\n"
+	Log("CPU Cores: %d with %dbytes cache, %dMiB RAM."
 	, SDL_GetNumLogicalCPUCores(), SDL_GetCPUCacheLineSize()
 	, SDL_GetSystemRAM());
 
@@ -145,18 +145,18 @@ bool CobraMain::Initialize()
 	const SDL_DisplayMode *  lDM = new SDL_DisplayMode();
 	lDM = SDL_GetCurrentDisplayMode(lDisplayID);
 	if (!lDM) {
-		Log("SDL failed to get Displaymode: %s\n", SDL_GetError());
+		Log("SDL failed to get Displaymode: %s", SDL_GetError());
 		lDM = SDL_GetDesktopDisplayMode(lDisplayID);
 	}
 	if (lDM)
-		Log("Display (%d) resolution: %dx%d, refresh rate: %6.2f)\n", lDisplayID, lDM->w, lDM->h, lDM->refresh_rate);
+		Log("Display (%d) resolution: %dx%d, refresh rate: %6.2f)", lDisplayID, lDM->w, lDM->h, lDM->refresh_rate);
 	else
-		Log("SDL failed to get DesktopMode: %s\n", SDL_GetError());
+		Log("SDL failed to get DesktopMode: %s", SDL_GetError());
 #endif
 
-	Log( "Renderer  : %s\n",glGetString(GL_RENDERER));
-	Log( "Vendor    : %s\n",glGetString(GL_VENDOR));
-	Log( "GLVersion : %s\n",glGetString(GL_VERSION));
+	Log( "Renderer  : %s",glGetString(GL_RENDERER));
+	Log( "Vendor    : %s",glGetString(GL_VENDOR));
+	Log( "GLVersion : %s",glGetString(GL_VERSION));
 	Log("---------------------------------------");
 
 	//mEngineQuadtree init
@@ -246,7 +246,7 @@ CobraTexture* CobraMain::loadTexture(const char* filename, int cols, int rows, b
 {
    CobraTexture* result = new CobraTexture();
 	if (!result->loadTexture(filename, setColorKeyAtZeroPixel)){
-		Log("Cannot load graphic: %s\n", SDL_GetError() );
+		Log("Cannot load graphic: %s", SDL_GetError() );
 		assert (false); //call assert!
 		return NULL;
 	}
@@ -381,7 +381,7 @@ void emscripten_loop_wrapper(void* arg)
 //--------------------------------------------------------------------------------------
 void CobraMain::Execute() {
 	if (!Initialize()) {
-		Log("App init failed: %s\n", SDL_GetError());
+		Log("App init failed: %s", SDL_GetError());
 		exit(1);
 	}
 

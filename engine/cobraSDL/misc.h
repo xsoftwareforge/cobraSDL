@@ -65,10 +65,10 @@ inline void APIENTRY glDebugOutput(GLenum source, GLenum type, GLuint id, GLenum
 	// Ignore non-significant error codes
 	if(id == 131169 || id == 131185 || id == 131218 || id == 131204) return;
 
-	Log( "--------------- [OpenGL Debug Message] ---------------\n");
-	Log( "Message: %s\n", message);
-	Log( "Source: %x | Type: %x | Severity: %x\n", source, type, severity);
-	Log( "------------------------------------------------------\n");
+	Log( "--------------- [OpenGL Debug Message] ---------------");
+	Log( "Message: %s", message);
+	Log( "Source: %x | Type: %x | Severity: %x", source, type, severity);
+	Log( "------------------------------------------------------");
 
 }
 
@@ -76,7 +76,7 @@ inline void APIENTRY glDebugOutput(GLenum source, GLenum type, GLuint id, GLenum
 inline void checkGLError(const char* file, int line) {
     GLenum err = glGetError();
     while (err != GL_NO_ERROR) {
-        Log( "[OpenGL Error] %s:%d GL Error Code: %d\n", file, line, err);
+        Log( "[OpenGL Error] %s:%d GL Error Code: %d", file, line, err);
         err = glGetError(); // Clear all errors in the queue
     }
 }

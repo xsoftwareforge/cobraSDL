@@ -209,7 +209,7 @@ void CobraTexture::bindOpenGL(SDL_Surface* lSurface)
                SDL_DestroySurface(formattedSurface);
 
                if (mHandle == 0) {
-                 Log("Failed to bind OpenGL Texture: %s\n", mFileName);
+                 Log("Failed to bind OpenGL Texture: %s", mFileName);
                }
 }
 
@@ -290,7 +290,7 @@ void CobraTexture::bindOpenGL(SDL_Surface* lSurface)
 //
 //    if (!getHandle())
 //    {
-//      Log("Failed to bind OpenGL Texture:%s\n", mFileName);
+//      Log("Failed to bind OpenGL Texture:%s", mFileName);
 //    }
 //
 // }

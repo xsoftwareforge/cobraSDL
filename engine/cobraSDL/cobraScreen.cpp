@@ -159,7 +159,7 @@
 
 		if (!lResultBool)
 		{
-			Log("Failed to toggle FullScreen !\n");
+			Log("Failed to toggle FullScreen !");
 			return false;
 		}
 
@@ -176,15 +176,15 @@
 		// On Web, ALWAYS use 1.
 		// This uses requestAnimationFrame, matches monitor Hz, and kills the warning.
 		SDL_GL_SetSwapInterval(1);
-		Log("Emscripten: Forced VSync (requestAnimationFrame) enabled for performance.\n");
+		Log("Emscripten: Forced VSync (requestAnimationFrame) enabled for performance.");
 		#else
 		// Desktop behavior remains unchanged
 		if (!mVsync) {
 			SDL_GL_SetSwapInterval(0);
-			Log("Vertical sync is disabled.\n");
+			Log("Vertical sync is disabled.");
 		} else {
 			SDL_GL_SetSwapInterval(1);
-			Log("Vertical sync is enabled.\n");
+			Log("Vertical sync is enabled.");
 		}
 		#endif
 
@@ -226,7 +226,7 @@
 
 		 if (!mWindow)
 		 {
-			 Log("CRITICAL: Failed to create the SDL Window: %s\n", SDL_GetError());
+			 Log("CRITICAL: Failed to create the SDL Window: %s", SDL_GetError());
 			 return false;
 		}
 
@@ -237,7 +237,7 @@
 		  mGL_Context = SDL_GL_CreateContext(mWindow);
 
 		 if (!mGL_Context) {
-			 Log("CRITICAL:  Failed to create the OpenGL Context: %s\n", SDL_GetError());
+			 Log("CRITICAL:  Failed to create the OpenGL Context: %s", SDL_GetError());
 			 return false;
 		}
 
@@ -254,11 +254,11 @@
 				glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS); // Ensures error is reported exactly when it happens
 				glDebugMessageCallback(glDebugOutput, NULL);
 				glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DONT_CARE, 0, NULL, GL_TRUE);
-				Log("Debug Mode: OpenGL Error Logging Enabled\n");
+				Log("Debug Mode: OpenGL Error Logging Enabled");
 			}
 		#else
 			#define GL_CHECK_ERROR()
-			printf("Release Mode: Performance Optimized\n");
+			printf("Release Mode: Performance Optimized");
 		#endif
 #endif //__EMSCRIPTEN__
 
@@ -276,10 +276,10 @@
 
 		} else if (mScreenMode == VM_OPENGL) {
 
-			Log("Error ScreenMode VM_OPENGL (%d) not implemented !\n", mScreenMode);
+			Log("Error ScreenMode VM_OPENGL (%d) not implemented !", mScreenMode);
 
 		} else {
-			Log("Error ScreenMode %d not implemented !\n", mScreenMode);
+			Log("Error ScreenMode %d not implemented !", mScreenMode);
 		}
 
 
@@ -319,11 +319,11 @@
 			createOrthoMatrix(0.0f, getWidth(), getHeight(), 0.0f, -100.0f, 100.0f, mOrtho);
 
 
-			// dLog("------------- CobraScreen::updateWindowSize --------------- \n");
-			// dLog(" New size is %d,%d\n", lWidth, lHeight);
-			// dLog(" ScreenSize  %d,%d\n", getWidth(), getHeight());
-			// dLog(" Mouse scale is  %4.2f,%4.2f\n", mScaleX, mScaleY);
-			// dLog("---------------------------- \n");
+			// dLog("------------- CobraScreen::updateWindowSize --------------- ");
+			// dLog(" New size is %d,%d", lWidth, lHeight);
+			// dLog(" ScreenSize  %d,%d", getWidth(), getHeight());
+			// dLog(" Mouse scale is  %4.2f,%4.2f", mScaleX, mScaleY);
+			// dLog("----------------------------");
 
 
 		} else /*if (mScreenMode == VM_OPENGL)*/ {
@@ -342,7 +342,7 @@
 
 	#ifdef COBRA_SDL3
 		if (mWindow && !SDL_SetWindowTitle(mWindow, mCaption)) {
-			Log("Failed to set Window Title!!!\n");
+			Log("Failed to set Window Title!!!");
 			return false;
 		}
 	#else
@@ -354,7 +354,7 @@
 	bool CobraScreen::setIcon(const char* lFilename)
 	{
 		if (!mWindow){
-			Log("Cant set Icon, init Window first!\n");
+			Log("Cant set Icon, init Window first!");
 			return false;
 		}
 
@@ -362,13 +362,13 @@
 
 		if( (Icon = SDL_LoadBMP(lFilename)) == NULL)
 		{
-			Log("Unable to load icon: %s\n", SDL_GetError() );
+			Log("Unable to load icon: %s", SDL_GetError() );
 			return false;
 		}
 
 		if( (Icon->w%8) != 0)
 		{
-			Log("Icon width must be a multiple of 8\n" );
+			Log("Icon width must be a multiple of 8" );
 			#ifdef COBRA_SDL3
 			SDL_DestroySurface(Icon);
 			#else
@@ -393,21 +393,21 @@
 	bool CobraScreen::setCursor(const char* lFilename,  int hot_x, int hot_y)
 	{
 		if (!mWindow){
-			Log("Cant set cursor, init Window first!\n");
+			Log("Cant set cursor, init Window first!");
 			return false;
 		}
 
 		SDL_Surface *myCursor;
 		if( (myCursor = SDL_LoadBMP(lFilename)) == NULL)
 		{
-			Log("Unable to load cursor: %s\n", SDL_GetError() );
+			Log("Unable to load cursor: %s", SDL_GetError() );
 			return false;
 		}
 
 		SDL_Cursor *cursor = SDL_CreateColorCursor(myCursor, hot_x, hot_y);
 		if (cursor == NULL)
 		{
-			Log("failed to create cursor: %s\n", SDL_GetError() );
+			Log("failed to create cursor: %s", SDL_GetError() );
 			return false;
 		}
 		#ifdef COBRA_SDL3
@@ -501,7 +501,7 @@ bool CobraScreen::loadDefaultShader()
 
 	if (!success) {
 		glGetShaderInfoLog(mDefaultShaderProgram, 512, NULL, infoLog);
-		Log("ERROR::SHADER::COMPILATION_FAILED\n%s\n", infoLog);
+		Log("ERROR::SHADER::COMPILATION_FAILED\n%s", infoLog);
 		//cleanup
 		glDeleteProgram(mDefaultShaderProgram);
 		mDefaultShaderProgram = 0;
@@ -598,7 +598,7 @@ bool CobraScreen::draw2D(const DrawParams2D& dp)
 {
 
 	if (!dp.image || !dp.image->getHandle() || mShaderFailed ) {
-		//Log("invalid image or image handle!\n");
+		//Log("invalid image or image handle!");
 		return false;
 	}
 
