@@ -56,6 +56,7 @@ set(ENGINE_SOURCES
     ${ENGINE_DIR}/cobraBitmapFont.cpp
     ${ENGINE_DIR}/cobraAudioStream.cpp
     ${ENGINE_DIR}/cobraQuadtree.cpp
+   ${ENGINE_DIR}/utils/basicgrid.cpp
 )
 
 # --- Dependency Configuration ---
@@ -140,6 +141,7 @@ if (BUILD_FISHTANK_DEMO)
             "--preload-file=${DEMO_DIR}/fishArt@fishArt"
             "-sALLOW_MEMORY_GROWTH=1"
             "-sNO_EXIT_RUNTIME=1"
+            "-sMINIFY_HTML=1"
         )
     else()
         # Standard Native Desktop Properties
@@ -174,6 +176,7 @@ if (BUILD_TICTACTOE_DEMO)
             "--preload-file=${TTT_DIR}/art@art"
             "-sALLOW_MEMORY_GROWTH=1"
             "-sNO_EXIT_RUNTIME=1"
+            "-sMINIFY_HTML=1"
         )
     else()
         # Standard Native Desktop Properties

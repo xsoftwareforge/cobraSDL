@@ -44,7 +44,7 @@ struct DrawParams2D {
 	bool flipY = false;
 	float alpha = 0.1f;
 	bool doBlend = false;
-	Color4f color = {1.0f, 1.0f, 1.0f, 1.0f};
+	Color4F color = {1.0f, 1.0f, 1.0f, 1.0f};
 	float horizontalScrollSpeed = 0.f;
 };
 
@@ -74,7 +74,7 @@ private:
 
 	const char* mCaption;
 	S32  mFsaa;
-	Vector2i mMinWindowSize;
+	Point2I mMinWindowSize;
 
 
 	bool mSDLVideoFailed;
@@ -88,8 +88,8 @@ private:
 	GLint  mTexOffsetLoc, mTexSizeLoc ;
 	GLint  mTimeLoc = 0;
 
-	Vector2i mRealScreenSize = { 1152, 648 };
-	Vector2i mRealMousePos = { 0, 0 };
+	Point2I mRealScreenSize = { 1152, 648 };
+	Point2I mRealMousePos = { 0, 0 };
 
 	float mOrtho[16] = {0.0f}; // C++11 and later
 
@@ -114,7 +114,7 @@ public:
 	S32  getHeight()	 const { return _mHeight; }
 	S32  getCenterX()	 const { return _mCenterX; }
 	S32  getCenterY()	 const { return _mCenterY; }
-	Vector2i getRealScreenSize() const { return mRealScreenSize; }
+	Point2I getRealScreenSize() const { return mRealScreenSize; }
 
 	float getScaleX() const {return mScaleX;}
 	float getScaleY() const {return mScaleY;}
@@ -150,7 +150,7 @@ public:
 		const bool& lflipY,
 		const F32& lAlpha = 0.1f,
 		const bool& ldoBlend=false,
-		const Color4f& lColor = { 1.0f, 1.0f, 1.0f, 1.0f }
+		const Color4F& lColor = { 1.0f, 1.0f, 1.0f, 1.0f }
 	) ;
 		
 };

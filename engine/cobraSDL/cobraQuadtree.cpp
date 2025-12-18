@@ -27,7 +27,7 @@
 #include "errorlog.h"
 #include <iostream>
 
-CobraQuadtree::CobraQuadtree(Recti worldBounds)
+CobraQuadtree::CobraQuadtree(RectI worldBounds)
 {
     dLog("Init CobraQuadtree with rect: %d %d %d %d", worldBounds.x, worldBounds.y, worldBounds.w, worldBounds.h);
     root = new Node(0, worldBounds);
@@ -131,14 +131,14 @@ void CobraQuadtree::insert(Node* node, cobraRenderObject* obj) {
 }
 
 // Public retrieve function
-std::vector<cobraRenderObject*> CobraQuadtree::retrieve(Recti area) {
+std::vector<cobraRenderObject*> CobraQuadtree::retrieve(RectI area) {
     std::vector<cobraRenderObject*> foundObjects;
     retrieve(root, foundObjects, area);
     return foundObjects;
 }
 
 // Internal recursive retrieve function
-void CobraQuadtree::retrieve(Node* node, std::vector<cobraRenderObject*>& returnObjects, Recti area)
+void CobraQuadtree::retrieve(Node* node, std::vector<cobraRenderObject*>& returnObjects, RectI area)
 {
 
     // Simple AABB intersection check for retrieve

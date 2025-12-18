@@ -50,8 +50,8 @@ private:
 	int mH = 0;
 	int mRows;
 	int mCols;
-	Vector2f mTexSize = { 0.f, 0.f }; //size of Texture or part if we have rows and or cols
-	std::vector<Vector2f> mTexturePosition;
+	Point2F mTexSize = { 0.f, 0.f }; //size of Texture or part if we have rows and or cols
+	std::vector<Point2F> mTexturePosition;
 
 protected:
 public:
@@ -69,7 +69,7 @@ public:
 
 
     void setSize( const int& lW, const int& lH );
-    bool getTextureRectById( Uint32 lImgId, Vector2f& position, Vector2f& size );
+    bool getTextureRectById( Uint32 lImgId, Point2F& position, Point2F& size );
 
 };
 #endif //_COBRATEXTURE_H_

@@ -313,16 +313,15 @@ void CobraTexture::setParts(const int& cols, const int& rows) {
    mTexSize =  { 1 / (float) mCols , 1 / (float) mRows };
 
    // clear the list
-   std::vector<Vector2f>().swap(mTexturePosition);
+   std::vector<Point2F>().swap(mTexturePosition);
 
    // fill the list
    int maxCells =  mCols * mRows;
    int lImgId = 0;
-   Vector2f position = { 0.f, 0.f };
+   Point2F position = { 0.f, 0.f };
 
    for ( lImgId = 0;  lImgId < maxCells ; lImgId++ )
    {
-     Rectf tmpRect = { 0.f, 0.f, 0.f, 0.f};
 
      int aColIdx = lImgId  % mCols;
      int aRowIdx = lImgId  / mCols;
@@ -337,7 +336,7 @@ void CobraTexture::setParts(const int& cols, const int& rows) {
 
 }
 //------------------------------------------------------------------------------
-bool CobraTexture::getTextureRectById( Uint32 lImgId, Vector2f& position, Vector2f& size )
+bool CobraTexture::getTextureRectById( Uint32 lImgId, Point2F& position, Point2F& size )
 {
   position = { 0.f, 0.f };
   size = mTexSize;

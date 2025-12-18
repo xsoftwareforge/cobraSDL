@@ -83,7 +83,7 @@ public:
 	F32 getY() const {return mY; }
 	S32 getWidth() const { return mWidth; }
 	S32 getHeight() const { return mHeight; }
-	Recti getRecti() const { return Recti {(S32)mX, (S32)mY, mWidth, mHeight }; }
+	RectI getRectI() const { return RectI {(S32)mX, (S32)mY, mWidth, mHeight }; }
 	F32 getRotation() const {return mRotation; }
 	F32 getLayer() const {return mLayer; }
 	F32 getSpeed() const { return mSpeed; }

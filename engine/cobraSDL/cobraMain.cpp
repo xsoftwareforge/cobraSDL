@@ -278,12 +278,12 @@ void CobraMain::Update(const double& dt)
 }
 //--------------------------------------------------------------------------------------
 
-cobraRenderObject* CobraMain::rayCast( const Vector2i& lPos )
+cobraRenderObject* CobraMain::rayCast( const Point2I& lPos )
 {
 
 	//FIXME CobraMain::rayCast / quadtree needs  to be fixed .... quadtree does not work as expected!!!
 
-	Recti clickArea = {lPos.x, lPos.y, 1, 1};
+	RectI clickArea = {lPos.x, lPos.y, 1, 1};
 
 	// Query the quadtree to get a list of nearby candidates
 	std::vector<cobraRenderObject*> candidates = mEngineQuadtree->retrieve(clickArea);
@@ -301,7 +301,7 @@ cobraRenderObject* CobraMain::rayCast( const Vector2i& lPos )
 
 	for (auto it = candidates.rbegin(); it != candidates.rend(); ++it) {
 		cobraRenderObject* hit = *it;
-		Recti hitBounds = hit->getRecti();
+		RectI hitBounds = hit->getRectI();
 
 		dLog("\t compare %d,%d,%d,%d with %d,%d,%d,%d"
 			, clickArea.x,clickArea.y,clickArea.w,clickArea.h

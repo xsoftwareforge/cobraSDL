@@ -42,7 +42,7 @@ protected:
     int mStartChar, mEndChar;
     char  mCaption[256];
     int mCharWidth, mCharHeight;
-    Color4f mColor;
+    Color4F mColor;
     FontAlign mAlign;
 
 public:
@@ -73,7 +73,7 @@ public:
     int getCharWidth() { return mCharWidth;}
 
 
-    void setColor( Color4f lColor)
+    void setColor( Color4F lColor)
     {
         mColor = lColor;
     }
@@ -82,7 +82,7 @@ public:
         const char* lCaption,
         int x, int y,
         int charW, int charH,
-        Color4f lColor = {1.f,1.f,1.f,1.f}
+        Color4F lColor = {1.f,1.f,1.f,1.f}
     )
     {
         setCaption(lCaption);

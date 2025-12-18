@@ -92,7 +92,7 @@ public:
 
 	CobraQuadtree* GetQuadtree() { return mEngineQuadtree; }
 
-	cobraRenderObject* rayCast( const Vector2i& lPos );
+	cobraRenderObject* rayCast( const Point2I& lPos );
 
 	void Draw();
 

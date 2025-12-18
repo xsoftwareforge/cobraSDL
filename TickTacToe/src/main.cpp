@@ -132,7 +132,7 @@ public:
         for (int i = 0; i < 9; i++) {
             const char* text = " ";
             float r = 0.8f, g = 0.8f, b = 0.8f;
-            Color4f lColor = { 0.8f, 0.8f, 0.8f, 1.f};
+            Color4F lColor = { 0.8f, 0.8f, 0.8f, 1.f};
             if (mBoard[i] == PlayerX) {
                 text = "X";
                 lColor.r = 0.1f; lColor.g = 0.7f; lColor.b = 1.f;

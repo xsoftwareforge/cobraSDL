@@ -38,11 +38,11 @@ private:
     // Inner structure representing one node/quadrant in the tree
     struct Node {
         int level;
-        Recti bounds;
+        RectI bounds;
         std::vector<cobraRenderObject*> objects;
         Node* children[4]; // 0: Top-Right, 1: Top-Left, 2: Bottom-Left, 3: Bottom-Right
 
-        Node(int pLevel, Recti pBounds) : level(pLevel), bounds(pBounds) {
+        Node(int pLevel, RectI pBounds) : level(pLevel), bounds(pBounds) {
             for (int i = 0; i < 4; ++i) children[i] = nullptr;
         }
 
@@ -60,16 +60,16 @@ private:
     void split(Node* node);
     int getIndex(Node* node, cobraRenderObject* obj);
     void insert(Node* node, cobraRenderObject* obj);
-    void retrieve(Node* node, std::vector<cobraRenderObject*>& returnObjects, Recti area);
+    void retrieve(Node* node, std::vector<cobraRenderObject*>& returnObjects, RectI area);
 
 public:
-    CobraQuadtree(Recti worldBounds);
+    CobraQuadtree(RectI worldBounds);
     ~CobraQuadtree();
 
     // Public API
     void clear();
     void insert(cobraRenderObject* obj);
-    std::vector<cobraRenderObject*> retrieve(Recti area);
+    std::vector<cobraRenderObject*> retrieve(RectI area);
 };
 
 #endif // COBRAQUADTREE_H

@@ -34,7 +34,7 @@
  * @param rectB The second rectangle (e.g., the node bounds or object bounds).
  * @return True if the rectangles overlap, false otherwise.
  */
-inline bool checkAABBIntersection(const Recti& rectA, const Recti& rectB) {
+inline bool checkAABBIntersection(const RectI& rectA, const RectI& rectB) {
     // Check if the rectangles overlap on the X axis
     if (rectA.x < rectB.x + rectB.w && rectA.x + rectA.w > rectB.x) {
         // Check if the rectangles overlap on the Y axis

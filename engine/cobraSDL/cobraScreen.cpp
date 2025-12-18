@@ -578,7 +578,7 @@ bool CobraScreen::uglyDraw2DStretch (
 		const bool& lflipY,
 		const F32& lAlpha,  	// = 0.1f,
 		const bool& ldoBlend ,  //=false,
-		const Color4f& lColor   //= { 1.0f, 1.0f, 1.0f, 1.0f }
+		const Color4F& lColor   //= { 1.0f, 1.0f, 1.0f, 1.0f }
 	)
 {
 	DrawParams2D dp; // Creates the object
@@ -643,7 +643,7 @@ bool CobraScreen::draw2D(const DrawParams2D& dp)
 	}
 
 	// setup texture position and size by imageID (lImgId)
-	Vector2f lTexPosition, lTexSize;
+	Point2F lTexPosition, lTexSize;
 	dp.image->getTextureRectById( dp.imgId, lTexPosition, lTexSize );
 	glUniform2f(mTexOffsetLoc, lTexPosition.x, lTexPosition.y);
 	glUniform2f(mTexSizeLoc, lTexSize.x, lTexSize.y ); // Pass the width/height of the tile in UV space

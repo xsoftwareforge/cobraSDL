@@ -28,7 +28,7 @@
 #ifndef _COBRAGLOBALS_H_
 #define _COBRAGLOBALS_H_
 
-
+#include <math.h>
 
 
 // #if !defined(COBRA_SDL2) && !defined(COBRA_SDL3)
@@ -68,8 +68,13 @@
 #undef  SAFE_FREE
 #define SAFE_FREE(a)   if( (a) != NULL ) dFree (a); (a) = NULL;
 
+#define BIT(x) (1 << (x))           ///< Returns value with bit x set (2^x)
 
-
+#if defined(_WIN32) || defined(__CYGWIN__)
+#define FN_CDECL __cdecl
+#else
+#define FN_CDECL
+#endif
 //-------------------------------------- Basic Types...
 
 typedef signed char        S8;      ///< Compiler independent Signed Char
@@ -99,37 +104,76 @@ typedef struct {
     F32 position[3]; // X, Y, Z
     F32 texCoord[2]; // U, V
 } Vertex;
+//-----
 
 typedef struct {
     F32 r,g,b,a;
-} Color4f;
+} Color4F;
 
-typedef struct {
+
+//-----
+struct  Point2I{
     S32 x, y;
-} Vector2i;
+};
 
-typedef struct {
+struct Point2F{
     F32 x, y;
-} Vector2f;
+};
 
-typedef struct {
-    F32 x, y, w, h;
-} Rectf;
-
-typedef struct {
-    S32 x, y, w, h;
-} Recti;
-
-
-typedef struct {
+struct Point3F {
     F32 x, y, z;
-} Vector3f;
+
+    F32 distSq(const Point3F& other) const {
+        F32 dx = x - other.x;
+        F32 dy = y - other.y;
+        F32 dz = z - other.z;
+        return dx*dx + dy*dy + dz*dz;
+    }
+
+    F32 lenSquared() const {
+        return (x * x + y * y + z * z);
+    }
+    F32 len() const {
+        return sqrt(x*x + y*y + z*z);
+    }
+
+    Point3F operator+(const Point3F& v) const { return {x + v.x, y + v.y, z + v.z}; }
+    Point3F operator-(const Point3F& v) const { return {x - v.x, y - v.y, z - v.z}; }
+};
+//-----
+struct RectF{
+    F32 x, y, w, h;
+
+    Point2F getPoint() const { return {x,y}; }
+    Point2F getExtent() const { return { w, h };}
+    bool pointInRect(const Point2F& pt) const {
+        return (pt.x >= x && pt.x < x + w && pt.y >= y && pt.y < y + h);
+    }
+    F32 len_x() const { return w; }
+    F32 len_y() const { return h; }
+    bool isValidRect() const { return (w > 0 && h > 0); }
+};
+
+struct RectI{
+    S32 x, y, w, h;
+    Point2I getPoint() const { return {x,y}; }
+    Point2I getExtent() const { return { w, h };}
+
+    bool pointInRect(const Point2I& pt) const {
+        return (pt.x >= x && pt.x < x + w && pt.y >= y && pt.y < y + h);
+    }
+    S32 len_x() const { return w; }
+    S32 len_y() const { return h; }
+    bool isValidRect() const { return (w > 0 && h > 0); }
+
+};
+
 
 //-------------------------------------- game parameter sructs
 
 
 // Data Types
-typedef struct
+struct S_AppStatus
 {
     bool Visible;
     bool Paused;
@@ -137,9 +181,8 @@ typedef struct
     bool KeyboardFocus;
     S32  MouseX;
     S32  MouseY;
-    Vector2i RealMousePos;
-}
-S_AppStatus;
+    Point2I RealMousePos;
+};
 
 struct S_Settings
 {
@@ -150,7 +193,7 @@ struct S_Settings
     bool ScaleScreen = true;
     U32 Fsaa         = 0;
     double minDt        = 16.f;
-    Vector2i minWindowSize = { 320, 200 };
+    Point2I minWindowSize = { 320, 200 };
     const char* Caption;
     const char* Version;
     const char* IconFilename;
@@ -158,7 +201,7 @@ struct S_Settings
     S32 cursorHotSpotX = 0;
     S32 cursorHotSpotY = 0;
     bool useQuadTree    = false;
-    Recti WorldBounds = { -2000, -2000, 4000, 4000 };
+    RectI WorldBounds = { -2000, -2000, 4000, 4000 };
 
 } ;
 
