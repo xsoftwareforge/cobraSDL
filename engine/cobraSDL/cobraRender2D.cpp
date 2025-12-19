@@ -106,13 +106,6 @@ void CobraRender2D::shutdown()
     }
 }
 //-------------------------------------------------------------------------------
-void CobraRender2D::setupStatesForPrimitives()
-{
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glUseProgram(0);
-}
-//-------------------------------------------------------------------------------
 void CobraRender2D::drawLine(F32 x1, F32 y1, F32 x2, F32 y2, const Color4F& color) {
     if (mShaderFailed) return;
 
@@ -142,37 +135,12 @@ void CobraRender2D::drawLine(F32 x1, F32 y1, F32 x2, F32 y2, const Color4F& colo
     glBindVertexArray(0);
 }
 
-// void CobraRender2D::drawLine(F32 x1, F32 y1, F32 x2, F32 y2, const Color4F& color) {
-//     if (mShaderFailed) return;
-//
-//     // 1. Prepare Vertex Data
-//     Vertex lineVerts[2] = {
-//         {{ x1, y1, 0.0f }, {0, 0}},
-//         {{ x2, y2, 0.0f }, {0, 0}}
-//     };
-//
-//     // 2. Setup Shader
-//     mFlatShader.use();
-//     mFlatShader.setMat4("projection", mOrtho);
-//
-//     // Identity matrix for model (coordinates are already in screen space)
-//     float identity[16]; // Fill with identity logic
-//     mFlatShader.setMat4("model", identity);
-//     mFlatShader.setVec4("uColor", color);
-//
-//     // 3. Update a dedicated line mesh and draw
-//     mLineMesh.updateDynamic(lineVerts, 2);
-//
-//     glBindVertexArray(mLineMesh.getVAO());
-//     glDrawArrays(GL_LINES, 0, 2);
-// }
 //-------------------------------------------------------------------------------
 void CobraRender2D::drawRect(F32 x, F32 y, F32 w, F32 h, const Color4F& color, bool filled) {
     if (!filled) {
         // Fallback for outlines (Legacy or LineMesh)
         return;
     }
-
     mFlatShader.use();
     mFlatShader.setMat4("projection", mOrtho);
 
@@ -187,6 +155,7 @@ void CobraRender2D::drawRect(F32 x, F32 y, F32 w, F32 h, const Color4F& color, b
 //-------------------------------------------------------------------------------
 void CobraRender2D::drawCircle(F32 cx, F32 cy, F32 radius, const Color4F& color, U32 segments) {
     if (mShaderFailed) return;
+
     if (segments > 128) segments = 128; // Safety limit
 
     std::vector<Vertex> circleVerts;
@@ -223,8 +192,6 @@ void CobraRender2D::updateOrto(S32 width, S32 height)
         }
 
     }
-
-
 
     createOrthoMatrix(0.0f, width, height, 0.0f, -100.0f, 100.0f, mOrtho);
 }
@@ -310,7 +277,11 @@ bool CobraRender2D::draw2D(const DrawParams2D& dp) {
     mDefaultShader.setVec2("uTexOffset", lTexPos.x, lTexPos.y);
     mDefaultShader.setVec2("uTexSize", lTexSize.x, lTexSize.y);
 
-    if (dp.doBlend) glEnable(GL_BLEND);
+    // always blend!
+    // if (dp.doBlend)
+    //     glEnable(GL_BLEND);
+    // else
+    //     glDisable(GL_BLEND);
 
 
     glBindTexture(GL_TEXTURE_2D, dp.image->getHandle());
