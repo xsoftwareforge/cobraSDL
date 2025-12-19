@@ -94,7 +94,7 @@ void CobraRender2D::shutdown()
         mQuadMesh.unload();
 
         // If you added a line mesh later:
-        // mLineMesh.unload();
+        mLineMesh.unload();
 
         SAFE_DELETE(mDefaultCamera);
         mActiveCamera = nullptr;
@@ -118,14 +118,27 @@ void CobraRender2D::drawLine(F32 x1, F32 y1, F32 x2, F32 y2, const Color4F& colo
     mFlatShader.setVec4("uColor", color);
     mFlatShader.setMat4("projection", mOrtho);
 
-    // Identity Matrix: coordinates (x1, y1) are already in pixels
-    float identity[16] = {
+    if (mActiveCamera) {
+        mFlatShader.setMat4("view", mActiveCamera->getViewMatrix());
+    } else {
+        // Identity Matrix for view if no camera is active
+        float identityView[16] = {
+            1,0,0,0,
+            0,1,0,0,
+            0,0,1,0,
+            0,0,0,1
+        };
+        mFlatShader.setMat4("view", identityView);
+    }
+
+    // Identity Matrix for model: coordinates (x1, y1) are already in pixels
+    float identityModel[16] = {
         1,0,0,0,
         0,1,0,0,
         0,0,1,0,
         0,0,0,1
     };
-    mFlatShader.setMat4("model", identity);
+    mFlatShader.setMat4("model", identityModel);
 
     // Update the dynamic VBO with the new points
     mLineMesh.updateDynamic(lineVerts, 2);
@@ -145,7 +158,9 @@ void CobraRender2D::drawRect(F32 x, F32 y, F32 w, F32 h, const Color4F& color, b
     mFlatShader.setMat4("projection", mOrtho);
 
     float model[16];
-    calculateModelMatrix(x, y, 0.0f, 0.0f, w, h, model);
+    // Adjust x and y to be the center of the rectangle, since the quad mesh is centered at (0,0).
+    // The input x, y are assumed to be top-left.
+    calculateModelMatrix(x + w * 0.5f, y + h * 0.5f, 0.0f, 0.0f, w, h, model);
     mFlatShader.setMat4("model", model);
     mFlatShader.setVec4("uColor", color);
 
@@ -168,8 +183,27 @@ void CobraRender2D::drawCircle(F32 cx, F32 cy, F32 radius, const Color4F& color,
     mFlatShader.setVec4("uColor", color);
     mFlatShader.setMat4("projection", mOrtho);
 
-    float identity[16]; // Identity
-    mFlatShader.setMat4("model", identity);
+    if (mActiveCamera) {
+        mFlatShader.setMat4("view", mActiveCamera->getViewMatrix());
+    } else {
+        // Identity Matrix for view if no camera is active
+        float identityView[16] = {
+            1,0,0,0,
+            0,1,0,0,
+            0,0,1,0,
+            0,0,0,1
+        };
+        mFlatShader.setMat4("view", identityView);
+    }
+
+    // Identity Matrix for model: vertices are already in screen coordinates
+    float identityModel[16] = {
+        1,0,0,0,
+        0,1,0,0,
+        0,0,1,0,
+        0,0,0,1
+    };
+    mFlatShader.setMat4("model", identityModel);
 
     mLineMesh.updateDynamic(circleVerts.data(), (U32)circleVerts.size());
 

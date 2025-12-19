@@ -337,7 +337,11 @@ public:
                 getScreen()->getHeight(),
                 0.f, false, false, 0.0f, false);
         }
+        // Render2D.drawLine(0,0,100,100);
+        // Render2D.drawRect(100,100,200,200);
+        // Render2D.drawCircle(getScreen()->getCenterX(),getScreen()->getCenterY(),100);
     }
+
 };
 
 int main(int argc, char** argv)

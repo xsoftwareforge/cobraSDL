@@ -83,9 +83,9 @@ public:
     void shutdown();
 
     // primitives
-    void drawLine(F32 x1, F32 y1, F32 x2, F32 y2, const Color4F& color);
-    void drawRect(F32 x, F32 y, F32 w, F32 h, const Color4F& color, bool filled = false);
-    void drawCircle(F32 cx, F32 cy, F32 radius, const Color4F& color, U32 segments = 32);
+    void drawLine(F32 x1, F32 y1, F32 x2, F32 y2, const Color4F& color = cl_White);
+    void drawRect(F32 x, F32 y, F32 w, F32 h, const Color4F& color = cl_White, bool filled = true);
+    void drawCircle(F32 cx, F32 cy, F32 radius, const Color4F& color =cl_White, U32 segments = 32);
 
     //quad render
     // bool loadDefaultShader();

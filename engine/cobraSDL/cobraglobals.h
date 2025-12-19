@@ -110,6 +110,26 @@ struct Color4F {
     F32 r,g,b,a;
 };
 
+//------------------------------------- Default Colors
+const Color4F cl_White        = { 1.0f, 1.0f, 1.0f, 1.0f };
+const Color4F cl_Black        = { 0.0f, 0.0f, 0.0f, 1.0f };
+const Color4F cl_Red          = { 1.0f, 0.0f, 0.0f, 1.0f };
+const Color4F cl_Green        = { 0.0f, 1.0f, 0.0f, 1.0f };
+const Color4F cl_Blue         = { 0.0f, 0.0f, 1.0f, 1.0f };
+const Color4F cl_Yellow       = { 1.0f, 1.0f, 0.0f, 1.0f };
+const Color4F cl_Cyan         = { 0.0f, 1.0f, 1.0f, 1.0f };
+const Color4F cl_Magenta      = { 1.0f, 0.0f, 1.0f, 1.0f };
+const Color4F cl_Gray         = { 0.5f, 0.5f, 0.5f, 1.0f };
+const Color4F cl_LightGray    = { 0.75f, 0.75f, 0.75f, 1.0f };
+const Color4F cl_DarkGray     = { 0.25f, 0.25f, 0.25f, 1.0f };
+const Color4F cl_Orange       = { 1.0f, 0.5f, 0.0f, 1.0f };
+const Color4F cl_Purple       = { 0.5f, 0.0f, 0.5f, 1.0f };
+const Color4F cl_Brown        = { 0.6f, 0.3f, 0.0f, 1.0f };
+const Color4F cl_Lime         = { 0.75f, 1.0f, 0.0f, 1.0f };
+const Color4F cl_Pink         = { 1.0f, 0.4f, 0.7f, 1.0f };
+
+
+
 
 //-----
 struct  Point2I{
