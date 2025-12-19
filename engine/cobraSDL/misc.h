@@ -23,13 +23,7 @@
 #ifndef _COBRA_MISC_H_
 #define _COBRA_MISC_H_
 
-#include <cassert>
-#include <math.h>
-#include <stdarg.h>
-
 #include "cobraMath.h"
-#include "errorlog.h"
-
 
 extern float gFrameTime;
 extern float gGameTime;
