@@ -27,6 +27,7 @@
 #endif
 
 #include <cmath>
+#include <algorithm>
 
 #include "cobraRender2D.h"
 #include "cobraShaderSources.h"
@@ -34,7 +35,7 @@
 #include "errorlog.h"
 #include "misc.h"
 //-------------------------------------------------------------------------------
-bool CobraRender2D::init() {
+bool CobraRender2D::init(U32 maxSprites) {
     // 1. Setup GL States
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -52,27 +53,87 @@ bool CobraRender2D::init() {
         mShaderFailed = true;
         return false;
     }
+    //--------
 
-    // 4. Create the Quad Mesh (The "Hackfest" is now clean)
-    // We use your global Vertex struct
-    Vertex quadVertices[] = {
-        {{ 0.5f,  0.5f, 0.0f}, {1.0f, 1.0f}}, // Top Right
-        {{ 0.5f, -0.5f, 0.0f}, {1.0f, 0.0f}}, // Bottom Right
-        {{-0.5f, -0.5f, 0.0f}, {0.0f, 0.0f}}, // Bottom Left
-        {{-0.5f,  0.5f, 0.0f}, {0.0f, 1.0f}}  // Top Left
-    };
+    // // 4. Create the Quad Mesh (The "Hackfest" is now clean)
+    // // We use your global Vertex struct
+    // Vertex2D quadVertices[] = {
+    //     // Position           // UV            // Color (RGBA)
+    //     {{ 0.5f,  0.5f, 0.0f}, {1.0f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f}}, // Top Right
+    //     {{ 0.5f, -0.5f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f, 1.0f, 1.0f}}, // Bottom Right
+    //     {{-0.5f, -0.5f, 0.0f}, {0.0f, 0.0f}, {1.0f, 1.0f, 1.0f, 1.0f}}, // Bottom Left
+    //     {{-0.5f,  0.5f, 0.0f}, {0.0f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f}}  // Top Left
+    // };
+    //
+    // U32 quadIndices[] = {
+    //     0, 1, 3, // First Triangle
+    //     1, 2, 3  // Second Triangle
+    // };
+    //
+    // // Initialize the static quad mesh
+    // mQuadMesh.createStatic(quadVertices, 4, quadIndices, 6);
 
-    U32 quadIndices[] = {
-        0, 1, 3, // First Triangle
-        1, 2, 3  // Second Triangle
-    };
+    // 4. Create the Batch Quad Mesh
+    const U32 MAX_VERTICES = mMaxSprites * 4;
+    const U32 MAX_INDICES = mMaxSprites * 6;
 
-    // Initialize the static quad mesh
-    mQuadMesh.createStatic(quadVertices, 4, quadIndices, 6);
+    // Allocate a large EMPTY VBO for vertices
+    mQuadMesh.createEmpty(MAX_VERTICES);
+
+    // Generate the repeating Index Pattern: 0,1,3, 1,2,3, 4,5,7, 5,6,7...
+    std::vector<U32> quadIndices;
+    quadIndices.reserve(MAX_INDICES);
+    for (U32 i = 0; i < mMaxSprites; i++) {
+        U32 offset = i * 4;
+        quadIndices.push_back(offset + 0);
+        quadIndices.push_back(offset + 1);
+        quadIndices.push_back(offset + 3);
+        quadIndices.push_back(offset + 1);
+        quadIndices.push_back(offset + 2);
+        quadIndices.push_back(offset + 3);
+    }
+
+    // Upload the Index Buffer once (it never changes)
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mQuadMesh.getEBO());
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, quadIndices.size() * sizeof(U32), quadIndices.data(), GL_STATIC_DRAW);
+
+    //--------
 
     // Initialize the dynamic line mesh
-    mLineMesh.createEmpty();
+    mLineMesh.createEmpty(10000);
 
+    // // white pixel trick >>>>>
+    // // 1x1 Pixel data (RGBA: 255, 255, 255, 255)
+    // U32 whitePixel = 0xFFFFFFFF;
+    //
+    // glGenTextures(1, &mWhiteTextureHandle);
+    // glBindTexture(GL_TEXTURE_2D, mWhiteTextureHandle);
+    //
+    // // Set filtering to NEAREST (important for 1x1 textures)
+    // glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    // glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    // glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    // glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    //
+    // // Upload the 1x1 pixel
+    // glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, &whitePixel);
+    //
+    // glBindTexture(GL_TEXTURE_2D, 0);
+    // --------------------
+    U32 whitePixel = 0xFFFFFFFF;
+    glGenTextures(1, &mWhiteTextureHandle);
+    glBindTexture(GL_TEXTURE_2D, mWhiteTextureHandle);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, &whitePixel);
+
+    // Set parameters (Nearest is best for 1x1)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+    // 2. Wrap it so the Batcher can use it
+    mWhiteTextureWrapper = new CobraTexture();
+    mWhiteTextureWrapper->setManual(mWhiteTextureHandle, 1, 1);
+
+    //<<<< whitePixel trick
 
     mShaderFailed = false;
     Log("CobraRender2D: Initialized successfully.");
@@ -99,6 +160,11 @@ void CobraRender2D::shutdown()
         SAFE_DELETE(mDefaultCamera);
         mActiveCamera = nullptr;
 
+        if (mWhiteTextureWrapper) {
+            SAFE_DELETE(mWhiteTextureWrapper);
+            mWhiteTextureHandle = 0; // Handled by CobraTexture destructor
+        }
+
         dLog("CobraRender2D: Shutdown complete.");
 
         // 3. Mark as uninitialized
@@ -107,109 +173,158 @@ void CobraRender2D::shutdown()
 }
 //-------------------------------------------------------------------------------
 void CobraRender2D::drawLine(F32 x1, F32 y1, F32 x2, F32 y2, const Color4F& color) {
-    if (mShaderFailed) return;
+    PrimitiveCommand cmd;
+    cmd.type = PrimitiveCommand::LINE;
+    cmd.p1 = {x1, y1, 0};
+    cmd.p2 = {x2, y2, 0};
+    cmd.color = color;
+    mPrimitiveList.push_back(cmd);
+}
 
-    Vertex lineVerts[2] = {
-        {{ x1, y1, 0.0f }, {0.0f, 0.0f}},
-        {{ x2, y2, 0.0f }, {0.0f, 0.0f}}
+void CobraRender2D::executeDrawLine(const PrimitiveCommand& cmd)
+{
+    // 1. Prepare Vertices from the command data
+    Vertex2D lineVerts[2] = {
+        { cmd.p1, {0.0f, 0.0f}, cmd.color },
+        { cmd.p2, {0.0f, 0.0f}, cmd.color }
     };
 
-    mFlatShader.use();
-    mFlatShader.setVec4("uColor", color);
-    mFlatShader.setMat4("projection", mOrtho);
+    // 2. Setup Shader & State
+    // Note: We use mDefaultShader to ensure Location 2 (Color) is active
+    mDefaultShader.use();
+    mDefaultShader.setMat4("projection", mOrtho);
+    mDefaultShader.setMat4("view", mActiveCamera ? mActiveCamera->getViewMatrix() : IDENTITY_MATRIX);
 
-    if (mActiveCamera) {
-        mFlatShader.setMat4("view", mActiveCamera->getViewMatrix());
-    } else {
-        // Identity Matrix for view if no camera is active
-        float identityView[16] = {
-            1,0,0,0,
-            0,1,0,0,
-            0,0,1,0,
-            0,0,0,1
-        };
-        mFlatShader.setMat4("view", identityView);
-    }
+    // 3. Bind the White Texture so the shader doesn't render black
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, mWhiteTextureHandle);
 
-    // Identity Matrix for model: coordinates (x1, y1) are already in pixels
-    float identityModel[16] = {
-        1,0,0,0,
-        0,1,0,0,
-        0,0,1,0,
-        0,0,0,1
-    };
-    mFlatShader.setMat4("model", identityModel);
-
-    // Update the dynamic VBO with the new points
+    // 4. Update the VBO and Draw
     mLineMesh.updateDynamic(lineVerts, 2);
 
-    glBindVertexArray(mLineMesh.getVAO());
-    glDrawArrays(GL_LINES, 0, 2);
-    glBindVertexArray(0);
+    // false = no indices, GL_LINES = primitive type
+    mLineMesh.draw(2, false, GL_LINES);
 }
+
 
 //-------------------------------------------------------------------------------
 void CobraRender2D::drawRect(F32 x, F32 y, F32 w, F32 h, const Color4F& color, bool filled) {
     if (!filled) {
-        // Fallback for outlines (Legacy or LineMesh)
+        // Draw 4 lines using your existing drawLine
+        drawLine(x, y, x + w, y, color);         // Top
+        drawLine(x + w, y, x + w, y + h, color); // Right
+        drawLine(x + w, y + h, x, y + h, color); // Bottom
+        drawLine(x, y + h, x, y, color);         // Left
         return;
     }
-    mFlatShader.use();
-    mFlatShader.setMat4("projection", mOrtho);
 
-    float model[16];
-    // Adjust x and y to be the center of the rectangle, since the quad mesh is centered at (0,0).
-    // The input x, y are assumed to be top-left.
-    calculateModelMatrix(x + w * 0.5f, y + h * 0.5f, 0.0f, 0.0f, w, h, model);
-    mFlatShader.setMat4("model", model);
-    mFlatShader.setVec4("uColor", color);
+    // 2025 High-Performance Approach:
+    // Treat a filled rect as a sprite using the white pixel texture.
+    DrawParams2D dp;
+    dp.x = x + w * 0.5f; // Center X
+    dp.y = y + h * 0.5f; // Center Y
+    dp.z = 0.0f;         // Or a specific layer
+    dp.w = w;
+    dp.h = h;
+    dp.color = color;
 
-    mQuadMesh.draw();
+    // You need a dummy Image object that wraps mWhiteTextureHandle
+    // If you don't have one, create a temporary Image wrapper
+    dp.image = mWhiteTextureWrapper;
+    dp.imgId = 0; // Usually 0 for 1x1 textures
+
+    // This pushes it into the Big List automatically!
+    draw2D(dp);
 }
 
 //-------------------------------------------------------------------------------
 void CobraRender2D::drawCircle(F32 cx, F32 cy, F32 radius, const Color4F& color, U32 segments) {
     if (mShaderFailed) return;
 
-    if (segments > 128) segments = 128; // Safety limit
+    PrimitiveCommand cmd;
+    cmd.type = PrimitiveCommand::CIRCLE;
+    cmd.p1 = { cx, cy, 0.0f }; // Use p1 for center
+    cmd.radius = radius;
+    cmd.segments = (segments > 128) ? 128 : segments; // Safety limit
+    cmd.color = color;
 
-    std::vector<Vertex> circleVerts;
-    for (U32 i = 0; i < segments; i++) {
-        F32 theta = 2.0f * 3.1415926f * (F32(i) / F32(segments));
-        circleVerts.push_back({{ cx + radius * cosf(theta), cy + radius * sinf(theta), 0.0f }, {0,0}});
+    mPrimitiveList.push_back(cmd);
+}
+
+void CobraRender2D::executeDrawCircle(const PrimitiveCommand& cmd)
+{
+    std::vector<Vertex2D> circleVerts;
+    circleVerts.reserve(cmd.segments);
+
+    // 1. Generate the circle points
+    for (U32 i = 0; i < cmd.segments; i++) {
+        F32 theta = 2.0f * 3.1415926f * (F32(i) / F32(cmd.segments));
+
+        Vertex2D v;
+        // cmd.p1 is our center (cx, cy)
+        v.pos = { cmd.p1.x + cosf(theta) * cmd.radius,
+            cmd.p1.y + sinf(theta) * cmd.radius, 0.0f };
+            v.uv  = { 0.0f, 0.0f };
+            v.color = cmd.color;
+            circleVerts.push_back(v);
     }
 
-    mFlatShader.use();
-    mFlatShader.setVec4("uColor", color);
-    mFlatShader.setMat4("projection", mOrtho);
+    // 2. Setup Shader & Texture
+    mDefaultShader.use();
+    mDefaultShader.setMat4("projection", mOrtho);
+    mDefaultShader.setMat4("view", mActiveCamera ? mActiveCamera->getViewMatrix() : IDENTITY_MATRIX);
 
-    if (mActiveCamera) {
-        mFlatShader.setMat4("view", mActiveCamera->getViewMatrix());
-    } else {
-        // Identity Matrix for view if no camera is active
-        float identityView[16] = {
-            1,0,0,0,
-            0,1,0,0,
-            0,0,1,0,
-            0,0,0,1
-        };
-        mFlatShader.setMat4("view", identityView);
-    }
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, mWhiteTextureHandle);
 
-    // Identity Matrix for model: vertices are already in screen coordinates
-    float identityModel[16] = {
-        1,0,0,0,
-        0,1,0,0,
-        0,0,1,0,
-        0,0,0,1
-    };
-    mFlatShader.setMat4("model", identityModel);
-
+    // 3. Update VBO and Draw
+    // Note: We use mLineMesh which was reserved for 10,000 vertices
     mLineMesh.updateDynamic(circleVerts.data(), (U32)circleVerts.size());
 
-    glBindVertexArray(mLineMesh.getVAO());
-    glDrawArrays(GL_LINE_LOOP, 0, (GLsizei)segments);
+    // Use glDrawArrays (false) with GL_LINE_LOOP
+    mLineMesh.draw((U32)circleVerts.size(), false, GL_LINE_LOOP);
 }
+//-------------------------------------------------------------------------------
+void CobraRender2D::drawTriangle(Point3F p1, Point3F p2, Point3F p3, const Color4F& color, bool filled) {
+    if (mShaderFailed) return;
+
+    PrimitiveCommand cmd;
+    cmd.type = PrimitiveCommand::TRIANGLE;
+    cmd.points[0] = p1;
+    cmd.points[1] = p2;
+    cmd.points[2] = p3;
+    cmd.color = color;
+    cmd.filled = filled;
+
+    mPrimitiveList.push_back(cmd);
+}
+
+void CobraRender2D::executeDrawTriangle(const PrimitiveCommand& cmd) {
+    Vertex2D triVerts[3];
+    for (int i = 0; i < 3; i++) {
+        triVerts[i].pos = cmd.points[i];
+        triVerts[i].uv  = { 0.0f, 0.0f };
+        triVerts[i].color = cmd.color;
+    }
+
+    mDefaultShader.use();
+    mDefaultShader.setMat4("projection", mOrtho);
+    mDefaultShader.setMat4("view", mActiveCamera ? mActiveCamera->getViewMatrix() : IDENTITY_MATRIX);
+
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, mWhiteTextureHandle);
+
+    mLineMesh.updateDynamic(triVerts, 3);
+
+    if (cmd.filled) {
+        // Filled: Draw as a single triangle
+        mLineMesh.draw(3, false, GL_TRIANGLES);
+    } else {
+        // Outline: Draw as a connected loop
+        mLineMesh.draw(3, false, GL_LINE_LOOP);
+    }
+}
+
 //-------------------------------------------------------------------------------
 void CobraRender2D::updateOrto(S32 width, S32 height)
 {
@@ -266,14 +381,9 @@ bool CobraRender2D::uglyDraw2DStretch (
 //-------------------------------------------------------------------------------
 void CobraRender2D::beginFrame() //CobraCamera* cam)
 {
-    if (! mActiveCamera )
-    {
-        // log is to heavy here an assert ?
-        // assert()
-        return ;
-    }
 
-
+    mActiveCamera->update();
+    setViewMatrix(mActiveCamera->getViewMatrix());
 
     // Bind the shader once
     mDefaultShader.use();
@@ -286,103 +396,273 @@ void CobraRender2D::beginFrame() //CobraCamera* cam)
         float identity[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
         mDefaultShader.setMat4("view", identity);
     }
+
+    if (mCommandList.capacity() < mMaxSprites) {
+        mCommandList.reserve(mMaxSprites);
+    }
+    mCommandList.clear();
 }
 //-------------------------------------------------------------------------------
-bool CobraRender2D::draw2D(const DrawParams2D& dp) {
-    if (!dp.image || !dp.image->getHandle() || mShaderFailed) return false;
+bool CobraRender2D::draw2D(const DrawParams2D& dp)
+{
+    if (!dp.image || mShaderFailed) return false;
 
-    mDefaultShader.use();
+    // --- SAFETY CHECK ---
+    // If we hit our hard limit, flush immediately to clear space
+    if (mCommandList.size() >= mMaxSprites) {
+        renderBatch();
+    }
 
-    // Set Uniforms via our new helper methods
-    mDefaultShader.setMat4("projection", mOrtho);
-
-    float model[16];
-    calculateModelMatrix(dp.x, dp.y, -dp.z, dp.rot, dp.w, dp.h, model);
-    mDefaultShader.setMat4("model", model);
-
-    mDefaultShader.setVec2("uFlip", dp.flipX ? -1.f : 1.f, dp.flipY ? -1.f : 1.f);
-    mDefaultShader.setFloat("uTime", (dp.horizontalScrollSpeed != 0.f) ? (getGameTime() * dp.horizontalScrollSpeed) : 0.0f);
-    mDefaultShader.setVec4("uTint", dp.color);
-    mDefaultShader.setFloat("uAlphaThreshold", dp.alpha);
-
-    // Texture Logic
-    Point2F lTexPos, lTexSize;
-    dp.image->getTextureRectById(dp.imgId, lTexPos, lTexSize);
-    mDefaultShader.setVec2("uTexOffset", lTexPos.x, lTexPos.y);
-    mDefaultShader.setVec2("uTexSize", lTexSize.x, lTexSize.y);
-
-    // always blend!
-    // if (dp.doBlend)
-    //     glEnable(GL_BLEND);
-    // else
-    //     glDisable(GL_BLEND);
-
-
-    glBindTexture(GL_TEXTURE_2D, dp.image->getHandle());
-    mQuadMesh.draw();
+    RenderCommand cmd;
+    cmd.textureHandle = dp.image->getHandle();
+    cmd.isGui = dp.isGuiElement;
+    cmd.params = dp;
+    mCommandList.push_back(cmd);
 
     return true;
 }
+//-------------------------------------------------------------------------------
 
+void CobraRender2D::renderCurrentBuffer(std::vector<Vertex2D>& vertexBuffer, GLuint texture, bool isGui) {
+    if (vertexBuffer.empty()) return;
+
+    mDefaultShader.use();
+    mDefaultShader.setMat4("projection", mOrtho);
+    mDefaultShader.setMat4("view", isGui ? IDENTITY_MATRIX : mCurrentCameraViewMatrix);
+
+    // 1. Upload vertices (This stays here as the Renderer owns the CPU data)
+    mQuadMesh.updateDynamic(vertexBuffer.data(), (U32)vertexBuffer.size());
+
+    // 2. State & Texture
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, texture);
+
+    // 3. The Clean Draw
+    // We pass true for indices and GL_TRIANGLES is the default
+    U32 indicesToDraw = (U32)(vertexBuffer.size() / 4) * 6;
+    mQuadMesh.draw(indicesToDraw, true);
+}
+
+
+// void CobraRender2D::renderCurrentBuffer(std::vector<Vertex2D>& vertexBuffer, GLuint texture, bool isGui) {
+//     if (vertexBuffer.empty()) return;
+//
+//     mDefaultShader.use();
+//     mDefaultShader.setMat4("projection", mOrtho);
+//
+//     if (isGui) {
+//         mDefaultShader.setMat4("view", IDENTITY_MATRIX);
+//     } else {
+//         mDefaultShader.setMat4("view", mCurrentCameraViewMatrix);
+//     }
+//
+//     glBindVertexArray(mQuadMesh.getVAO());
+//
+//     // 1. UPLOAD
+//     glBindBuffer(GL_ARRAY_BUFFER, mQuadMesh.getVBO());
+//     glBufferSubData(GL_ARRAY_BUFFER, 0, vertexBuffer.size() * sizeof(Vertex2D), vertexBuffer.data());
+//
+//     // 2. BIND TEXTURE
+//     glActiveTexture(GL_TEXTURE0);
+//     glBindTexture(GL_TEXTURE_2D, texture);
+//
+//     // --- TRANSPARENCY FIX START ---
+//     // 3. Disable writing to the depth buffer.
+//     // This allows the "Fish" to be seen through the "Glass" even if
+//     // the depth test is on.
+//     // glDepthMask(GL_FALSE);
+//
+//     U32 indicesToDraw = (U32)(vertexBuffer.size() / 4) * 6;
+//     glDrawElements(GL_TRIANGLES, indicesToDraw, GL_UNSIGNED_INT, 0);
+//
+//     // 4. Re-enable Depth Mask so the next frame's glClear(DEPTH) works!
+//     // glDepthMask(GL_TRUE);
+//     // --- TRANSPARENCY FIX END ---
+//
+//     glBindVertexArray(0);
+// }
+
+//-------------------------------------------------------------------------------
+void CobraRender2D::appendSpriteToBuffer(std::vector<Vertex2D>& buffer, const DrawParams2D& dp)
+{
+    // 1. UV-Koordinaten berechnen (inkl. Atlas-Offset und Size)
+    Point2F lTexPos, lTexSize;
+    dp.image->getTextureRectById(dp.imgId, lTexPos, lTexSize);
+
+    float umin = lTexPos.x;
+    float vmin = lTexPos.y;
+    float umax = lTexPos.x + lTexSize.x;
+    float vmax = lTexPos.y + lTexSize.y;
+
+    // Flipping (UVs einfach tauschen)
+    if (dp.flipX) std::swap(umin, umax);
+    if (dp.flipY) std::swap(vmin, vmax);
+
+    // UV-Scrolling (für Wasser/Hintergründe)
+    float timeOffset = (dp.horizontalScrollSpeed != 0.f) ? (getGameTime() * dp.horizontalScrollSpeed) : 0.0f;
+    umin += timeOffset; umax += timeOffset;
+
+    // 2. Eckpunkte des Quads (lokal um den Ursprung)
+    float halfW = dp.w * 0.5f;
+    float halfH = dp.h * 0.5f;
+
+    Point2F corners[4] = {
+        { -halfW,  halfH }, // Oben Links
+        {  halfW,  halfH }, // Oben Rechts
+        {  halfW, -halfH }, // Unten Rechts
+        { -halfW, -halfH }  // Unten Links
+    };
+
+    // 3. Rotation anwenden (auf CPU)
+    float cosR = cosf(dp.rot);
+    float sinR = sinf(dp.rot);
+
+    Vertex2D v[4];
+    for (int i = 0; i < 4; i++) {
+        // Rotationsmatrix-Multiplikation
+        float rx = corners[i].x * cosR - corners[i].y * sinR;
+        float ry = corners[i].x * sinR + corners[i].y * cosR;
+
+        // Translation zur Weltposition (dp.x, dp.y)
+        v[i].pos = { rx + dp.x, ry + dp.y, -dp.z };
+        v[i].color = dp.color; // Enthält RGB und Alpha
+    }
+
+    // 4. UVs zuweisen
+    v[0].uv = { umin, vmax }; // Oben Links
+    v[1].uv = { umax, vmax }; // Oben Rechts
+    v[2].uv = { umax, vmin }; // Unten Rechts
+    v[3].uv = { umin, vmin }; // Unten Links
+
+    // 5. In den Batch-Buffer schieben (4 Vertices pro Sprite)
+    for (int i = 0; i < 4; i++) {
+        buffer.push_back(v[i]);
+    }
+}
+
+//-------------------------------------------------------------------------------
+void CobraRender2D::renderBatch()
+{
+    if (mCommandList.empty()) return;
+
+    // 1k fishes => 320
+    std::sort(mCommandList.begin(), mCommandList.end(), [](const RenderCommand& a, const RenderCommand& b) {
+        if (a.isGui != b.isGui) return a.isGui < b.isGui;
+
+        // Use an epsilon or integer layers to allow texture-batching to work again
+        int layerA = (int)(a.params.z * 100);
+        int layerB = (int)(b.params.z * 100);
+        if (layerA != layerB) return layerA > layerB;
+
+        return a.textureHandle < b.textureHandle;
+    });
+
+
+    // std::sort(mCommandList.begin(), mCommandList.end(), [](const RenderCommand& a, const RenderCommand& b)
+    // {
+    //     //  1. Primary Sort: World vs GUI (World first, then GUI on top)
+    //     if (a.isGui != b.isGui) {
+    //         return a.isGui < b.isGui; // false (0) comes before true (1)
+    //     }
+    //
+    //     // 2. Secondary Sort: Depth (Back-to-Front)
+    //     if (a.params.z != b.params.z) {
+    //         return a.params.z > b.params.z; // Higher Z (background) first
+    //     }
+    //     // 3. Tertiary Sort: Texture (Performance optimization)
+    //     return a.textureHandle < b.textureHandle;
+    // });
+
+    std::vector<Vertex2D> vertexBuffer;
+    vertexBuffer.reserve(16000); // 4000 sprites per internal flush
+
+    GLuint currentTex = 0;
+    bool currentGuiMode = false;
+
+    for (auto& cmd : mCommandList)
+    {
+        bool bufferFull = (vertexBuffer.size() >= 16000);
+        // If texture or GUI mode changes, we MUST draw the current accumulated vertices
+        if ( cmd.textureHandle != currentTex
+             || cmd.isGui != currentGuiMode
+             || bufferFull
+            )
+        {
+            renderCurrentBuffer(vertexBuffer, currentTex, currentGuiMode);
+            vertexBuffer.clear();
+            currentTex = cmd.textureHandle;
+            currentGuiMode = cmd.isGui;
+        }
+
+        // Calculate the 4 vertices for this sprite (apply rotation, scale, flip, UVs here)
+        appendSpriteToBuffer(vertexBuffer, cmd.params);
+    }
+
+    // Final flush
+    renderCurrentBuffer(vertexBuffer, currentTex, currentGuiMode);
+    mCommandList.clear();
+
+    // ------------ Primitives ------------------
+    // 2. Render all Scheduled Primitives (Lines, Circles)
+    // Because this happens AFTER the sprites, they appear ON TOP.
+    glDepthMask(GL_FALSE); // Optional: ensure they don't block each other
+    for (const auto& prim : mPrimitiveList) {
+        switch(prim.type) {
+            case PrimitiveCommand::LINE:     executeDrawLine(prim);     break;
+            case PrimitiveCommand::CIRCLE:   executeDrawCircle(prim);   break;
+            case PrimitiveCommand::TRIANGLE: executeDrawTriangle(prim); break;
+        }
+    }
+    mPrimitiveList.clear(); // Clear for next frame
+    glDepthMask(GL_TRUE);
+
+}
+
+//-------------------------------------------------------------------------------
+// pre batch
 // bool CobraRender2D::draw2D(const DrawParams2D& dp)
 // {
 //
-//     if (!dp.image || !dp.image->getHandle() || mShaderFailed ) {
-//         //Log("invalid image or image handle!");
-//         return false;
-//     }
+//     if (!dp.image || !dp.image->getHandle() || mShaderFailed) return false;
 //
-//     glUseProgram(mDefaultShaderProgram);
-//     //update the projection
-//     glUniformMatrix4fv(mProjLoc, 1, GL_FALSE, mOrtho);
+//     mDefaultShader.use();
 //
-//     // update the model
-//     float model[16];
-//
-//     glUniform2f(mFlipLoc, dp.flipX ? -1.f : 1.f, dp.flipY ? -1.f : 1.f);
-//
-//     if ( dp.horizontalScrollSpeed != 0.f )
-//     {
-//         float totalOffset = getGameTime() * dp.horizontalScrollSpeed;
-//         // Send the offset to the shader
-//         glUniform1f(mTimeLoc, totalOffset);
+//     if (dp.isGuiElement) {
+//         mDefaultShader.setMat4("view", IDENTITY_MATRIX);
 //     } else {
-//         glUniform1f(mTimeLoc, 0.f);
+//         // Ensure mCurrentCameraViewMatrix is updated by your camera system
+//         mDefaultShader.setMat4("view", mCurrentCameraViewMatrix);
 //     }
 //
+//
+//     // Set Uniforms via our new helper methods
+//     mDefaultShader.setMat4("projection", mOrtho);
+//
+//     float model[16];
 //     calculateModelMatrix(dp.x, dp.y, -dp.z, dp.rot, dp.w, dp.h, model);
-//     glUniformMatrix4fv(mModelLoc, 1, GL_FALSE, model);
+//     mDefaultShader.setMat4("model", model);
 //
-//     glDisable(GL_CULL_FACE); // Safety first!
+//     mDefaultShader.setVec2("uFlip", dp.flipX ? -1.f : 1.f, dp.flipY ? -1.f : 1.f);
+//     mDefaultShader.setFloat("uTime", (dp.horizontalScrollSpeed != 0.f) ? (getGameTime() * dp.horizontalScrollSpeed) : 0.0f);
+//     mDefaultShader.setVec4("uTint", dp.color);
+//     mDefaultShader.setFloat("uAlphaThreshold", dp.alpha);
 //
-//     if ( dp.doBlend )
-//     {
-//         glEnable(GL_BLEND);
-//         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-//     }
-//     glUniform4f(mTintLoc, dp.color.r, dp.color.g, dp.color.b, dp.color.a);
+//     // Texture Logic
+//     Point2F lTexPos, lTexSize;
+//     dp.image->getTextureRectById(dp.imgId, lTexPos, lTexSize);
+//     mDefaultShader.setVec2("uTexOffset", lTexPos.x, lTexPos.y);
+//     mDefaultShader.setVec2("uTexSize", lTexSize.x, lTexSize.y);
 //
-//
-//     if (dp.alpha > 0.0f) {
-//         glUniform1f(mAlphaLoc, dp.alpha);
-//     }
-//
-//     // setup texture position and size by imageID (lImgId)
-//     Point2F lTexPosition, lTexSize;
-//     dp.image->getTextureRectById( dp.imgId, lTexPosition, lTexSize );
-//     glUniform2f(mTexOffsetLoc, lTexPosition.x, lTexPosition.y);
-//     glUniform2f(mTexSizeLoc, lTexSize.x, lTexSize.y ); // Pass the width/height of the tile in UV space
+//     // always blend!
+//     // if (dp.doBlend)
+//     //     glEnable(GL_BLEND);
+//     // else
+//     //     glDisable(GL_BLEND);
 //
 //
-//     glBindVertexArray(mVAO); // Binds the recipe
 //     glBindTexture(GL_TEXTURE_2D, dp.image->getHandle());
-//     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-//
-//
-//     if (dp.doBlend)
-//         glDisable(GL_BLEND);
-//
-//     glUseProgram(0); //unload again ...
+//     mQuadMesh.draw();
 //
 //     return true;
 // }
+

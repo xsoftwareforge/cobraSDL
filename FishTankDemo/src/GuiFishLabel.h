@@ -42,8 +42,8 @@ public:
 	{
 		Parent::Draw();
 		//FIXME uglyDraw2DStretch
-        Render2D.uglyDraw2DStretch(mFishTexture ,0, getX(),getY(),getLayer(),getCharHeight(), getCharHeight(), 0,false,false);
-
+		// Batch rendering layer must be lower than the text!!!
+        Render2D.uglyDraw2DStretch(mFishTexture ,0, getX(),getY(),getLayer()-0.01f,getCharHeight(), getCharHeight(), 0,false,false);
 	}
 
 };

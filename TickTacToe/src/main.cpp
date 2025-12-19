@@ -64,7 +64,6 @@ public:
         }
 
         // Grid lines (text-based)
-        buildGridLabels();
 
         mStatusLabel = new cobraBitmapFont(mFontTex, getScreen());
         //mStatusLabel->set("Player X turn", 10, 10, 26, 32, 0.9f, 0.9f, 1.f, 1.f);
@@ -99,34 +98,6 @@ public:
         mStatusLabel->setCaption("Player X turn");
     }
 
-    void buildGridLabels()
-    {
-        // Two vertical and two horizontal lines made of characters.
-        // Vertical lines
-        // const char* vLine = "||||||||||||||||||||||||||||||||||||";
-        // int vCharW = 8;
-        // int vCharH = 12;
-        // int xOffsets[2] = { mBoardLeft + mCellSize, mBoardLeft + 2 * mCellSize };
-        // for (int i = 0; i < 2; i++) {
-        //     cobraBitmapFont* line = new cobraBitmapFont(mFontTex, getScreen());
-        //     line->set(vLine, xOffsets[i], mBoardTop + 10, vCharW, vCharH, 0.5f, 0.5f, 0.5f, 1.f);
-        //     line->setLayer(0.2f);
-        //     queueObject(line);
-        //     mGridLabels[i] = line;
-        // }
-        // // Horizontal lines
-        // const char* hLine = "----------------------------------------";
-        // int hCharW = 10;
-        // int hCharH = 8;
-        // int yOffsets[2] = { mBoardTop + mCellSize, mBoardTop + 2 * mCellSize };
-        // for (int i = 0; i < 2; i++) {
-        //     cobraBitmapFont* line = new cobraBitmapFont(mFontTex, getScreen());
-        //     line->set(hLine, mBoardLeft, yOffsets[i], hCharW, hCharH, 0.5f, 0.5f, 0.5f, 1.f);
-        //     line->setLayer(0.2f);
-        //     queueObject(line);
-        //     mGridLabels[2 + i] = line;
-        // }
-    }
 
     void updateCellLabels()
     {
@@ -326,6 +297,7 @@ public:
         // Log("DEBUG screen: center: %d,%d size: %dx%d", getScreen()->getCenterX(),
         //     getScreen()->getCenterY(), getScreen()->getWidth(), getScreen()->getHeight());
 
+
         if (mBackgroundTex && getScreen()) {
             //FIXME uglyDraw2DStretch
             Render2D.uglyDraw2DStretch(
@@ -337,9 +309,7 @@ public:
                 getScreen()->getHeight(),
                 0.f, false, false, 0.0f, false);
         }
-        // Render2D.drawLine(0,0,100,100);
-        // Render2D.drawRect(100,100,200,200);
-        // Render2D.drawCircle(getScreen()->getCenterX(),getScreen()->getCenterY(),100);
+
     }
 
 };

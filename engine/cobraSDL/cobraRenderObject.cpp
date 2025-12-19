@@ -30,10 +30,10 @@ void cobraRenderObject::Update(const double& dt)
 	if (mFramesEnd - mFramesStart > 0){
 		mAnimationTime += (int) dt;
 		if ( mAnimationTime  > mAnimationDelay){
-			if (mFrame + 1 > mFramesEnd)
-				mFrame = mFramesStart;
+			if (mDrawParams.imgId + 1 > mFramesEnd)
+				mDrawParams.imgId = mFramesStart;
 			else
-				mFrame++;
+				mDrawParams.imgId++;
 			mAnimationTime = 0;
 		}
 	}
@@ -44,10 +44,7 @@ void cobraRenderObject::Draw()
 	if (!getVisible())
 		return;
 
-
-	//FIXME uglyDraw2DStretch
-	// mScreen->
-	Render2D.uglyDraw2DStretch(mTexture , mFrame, mX,mY,mLayer,mWidth, mHeight,mRotation,mFlipX,mFlipY);
+	Render2D.draw2D(mDrawParams);
 }
 
 bool cobraRenderObject::pointCollide(const float& lX, const float& lY)

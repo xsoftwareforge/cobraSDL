@@ -71,5 +71,7 @@ public:
     void setSize( const int& lW, const int& lH );
     bool getTextureRectById( Uint32 lImgId, Point2F& position, Point2F& size );
 
+	void setManual(GLuint handle, int w, int h);
+
 };
 #endif //_COBRATEXTURE_H_

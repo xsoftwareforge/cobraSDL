@@ -361,3 +361,15 @@ bool CobraTexture::getTextureRectById( Uint32 lImgId, Point2F& position, Point2F
   // position.y = (float)aRowIdx * mTexSize.y;
 
 }
+//------------------------------------------------------------------------------
+void CobraTexture::setManual(GLuint handle, int w, int h)
+{
+  if (mLoaded && mHandle != 0) {
+    glDeleteTextures(1, &mHandle);
+  }
+  mHandle = handle;
+  mW = w;
+  mH = h;
+  mTexSize = { (float)w, (float)h };
+  mLoaded = true; // Prevents the destructor from being confused
+}

@@ -45,7 +45,10 @@ public:
 
 		setWidth(lTex->getWidth()/8);
 		setHeight(lTex->getHeight()/8);
-		setLayer((float)RandInRange(0.f, 0.11f));
+		// to vary for batch rendering: setLayer((float)RandInRange(0.f, 0.11f));
+		float randomLayer = (float)RandInRange(0, 10) / 10.0f;
+		setLayer(randomLayer);
+
 		if (RandInt(0,1) == 0)
 			setFlipX(false);
 		else

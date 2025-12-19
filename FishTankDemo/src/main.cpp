@@ -608,6 +608,10 @@ int main(int argc, char **argv)
 
 	lDemoGame->mSettings.minDt = 16.f;
 
+
+	lDemoGame->mSettings.maxSprites = 100000;
+
+
 	lDemoGame->Execute();
 	SAFE_DELETE(lDemoGame);
 

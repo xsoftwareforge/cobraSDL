@@ -189,6 +189,9 @@ bool  CobraScreen::prepareMode(const S_Settings& lSettings )
 	mFsaa		 = lSettings.Fsaa;
 	mMinWindowSize = lSettings.minWindowSize;
 
+	mMaxSprites = lSettings.maxSprites;
+
+
 
 	return true;
 }
@@ -279,7 +282,8 @@ bool CobraScreen::init()
 	initEmScripten(this);
 #endif
 
-	if (!Render2D.init()) {
+	if (!Render2D.init(mMaxSprites))
+	{
 		// Show a message box or log the error
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Renderer Error",
 								 "Could not initialize 2D Shader system.", nullptr);

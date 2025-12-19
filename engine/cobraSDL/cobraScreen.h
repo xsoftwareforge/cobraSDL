@@ -61,6 +61,8 @@ private:
 	S32  mFsaa;
 	Point2I mMinWindowSize;
 
+	U32 mMaxSprites = DEFAULT_MAX_SPRITES;
+
 
 	bool mSDLVideoFailed;
 	S32 mScreenFlags;

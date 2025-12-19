@@ -44,25 +44,30 @@ public:
 
     void operator=(const CobraMesh&) = delete;
 
-    void createStatic(Vertex* vertices, U32 vCount, U32* indices, U32 iCount);
+    void createStatic(Vertex2D* vertices, U32 vCount, U32* indices, U32 iCount);
 
-    void updateDynamic(Vertex* vertices, U32 vCount, GLenum usage = GL_DYNAMIC_DRAW);
+    void updateDynamic(Vertex2D* vertices, U32 vCount); //, GLenum usage = GL_DYNAMIC_DRAW);
 
-    void draw();
+    void draw(U32 count = 0, bool useIndices = true, GLenum mode = GL_TRIANGLES);
+
 
     void unload();
 
     // Initializer for dynamic meshes (creates handles without data)
-    void createEmpty();
+    // void createEmpty();
+    void createEmpty(U32 maxVertices);
 
     // Getter for the VAO handle
     GLuint getVAO() const { return mVAO; }
+    GLuint getVBO() const { return mVBO; }
+    GLuint getEBO() const { return mEBO; }
 
 private:
-    GLuint mVAO;        ///< Handle for the Vertex Array Object.
-    GLuint mVBO;        ///< Handle for the Vertex Buffer Object (Vertex data).
-    GLuint mEBO;        ///< Handle for the Element Buffer Object (Index data).
-    U32    mIndexCount; ///< Number of indices to draw.
+    GLuint mVAO;         ///< Handle for the Vertex Array Object.
+    GLuint mVBO;         ///< Handle for the Vertex Buffer Object (Vertex data).
+    GLuint mEBO;         ///< Handle for the Element Buffer Object (Index data).
+    U32    mIndexCount;  ///< Number of indices to draw.
+    U32    mMaxVertices; ///< maxVertices guessed or known for the VBO
 };
 
 #endif

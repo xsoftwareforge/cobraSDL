@@ -33,21 +33,66 @@
 #include "cobraMesh.h"
 #include "cobraCamera.h"
 
+
+
 struct DrawParams2D {
     CobraTexture* image = nullptr;
-    S32 imgId = 0;
+    S32 imgId = 0;   // frame
     float x = 0.0f;
     float y = 0.0f;
-    float z = 0.0f;
+    float z = 0.0f;  //layer
     S32 w = 0;
     S32 h = 0;
-    float rot = 0.0f;
+    float rot = 0.0f; //rotation
     bool flipX = false;
     bool flipY = false;
     float alpha = 0.1f;
     bool doBlend = false;
     Color4F color = {1.0f, 1.0f, 1.0f, 1.0f};
     float horizontalScrollSpeed = 0.f;
+    bool  isGuiElement = false; //not effected by camera
+
+    CobraTexture* getTexture() { return image; }
+    F32 getFrame() const { return imgId; }
+    F32 getLayer() const { return z; }
+
+    RectI getRectI() const {
+        return {
+              static_cast<S32>(x)
+            , static_cast<S32>(y)
+            , w
+            , h
+        };
+    }
+
+};
+
+//batch rendering
+struct RenderCommand {
+    GLuint textureHandle;
+    bool isGui;
+    // We store the data needed to calculate vertices later
+    DrawParams2D params;
+};
+
+struct PrimitiveCommand {
+    enum Type { LINE, CIRCLE, TRIANGLE };
+    Type type;
+    Point3F points[3]; // Used for Triangle corners
+    Point3F p1, p2;    // Used for Lines
+    float radius;      // For circles
+    U32 segments;
+    Color4F color;
+    bool filled;       // NEW: Toggle for Triangle fill mode
+};
+
+
+
+static const float IDENTITY_MATRIX[16] = {
+    1,0,0,0,
+    0,1,0,0,
+    0,0,1,0,
+    0,0,0,1
 };
 
 
@@ -62,11 +107,28 @@ private:
     CobraMesh   mLineMesh;
 
 
+
     CobraCamera* mActiveCamera = nullptr;
     CobraCamera* mDefaultCamera =  nullptr;;
 
-    // orto setup for screen
-    float mOrtho[16] = {0.0f};
+    // orto and viewmatrix setup for screen
+    //  alignas => matrix is aligned for SIMD operations (webGL performance)
+    alignas(16) float mOrtho[16] = {0.0f};
+    alignas(16) float mCurrentCameraViewMatrix[16] {0.0f};;
+
+
+    // ------  RENDER BATCH -------
+    //batch rendering
+    U32 mMaxSprites = DEFAULT_MAX_SPRITES;
+
+    std::vector<RenderCommand> mCommandList;
+    std::vector<PrimitiveCommand> mPrimitiveList;
+    CobraTexture* mWhiteTextureWrapper;
+
+    GLuint mWhiteTextureHandle;
+    void renderCurrentBuffer(std::vector<Vertex2D>& vertexBuffer, GLuint texture, bool isGui);
+    void appendSpriteToBuffer(std::vector<Vertex2D>& buffer, const DrawParams2D& dp) ;
+
 
 
 
@@ -79,19 +141,27 @@ public:
     CobraRender2D(const CobraRender2D&) = delete;
     void operator=(const CobraRender2D&) = delete;
 
-    bool init();
+    bool init(U32 maxSprites = DEFAULT_MAX_SPRITES);
     void shutdown();
 
     // primitives
     void drawLine(F32 x1, F32 y1, F32 x2, F32 y2, const Color4F& color = cl_White);
+    void executeDrawLine(const PrimitiveCommand& cmd);
     void drawRect(F32 x, F32 y, F32 w, F32 h, const Color4F& color = cl_White, bool filled = true);
     void drawCircle(F32 cx, F32 cy, F32 radius, const Color4F& color =cl_White, U32 segments = 32);
+    void executeDrawCircle(const PrimitiveCommand& cmd);
+    void drawTriangle(Point3F p1, Point3F p2, Point3F p3, const Color4F& color = cl_White, bool filled = true);
+    void executeDrawTriangle(const PrimitiveCommand& cmd);
 
     //quad render
     // bool loadDefaultShader();
     void updateOrto(S32 width, S32 height);
     void beginFrame(); //CobraCamera* cam); //Camera
+
+    // this batch the draws NOT draw
     bool draw2D(const DrawParams2D& dp);
+    void renderBatch();
+
 
     //wrapper for draw2D with ugly call ... parameters got added and added over time
     bool uglyDraw2DStretch(
@@ -113,6 +183,12 @@ public:
     // CobraCamera
 
     void setCamera(CobraCamera* cam) { mActiveCamera = cam; }
+    CobraCamera* getCamera() { return mActiveCamera; }
+
+    void setViewMatrix(const float* matrix) {
+        memcpy(mCurrentCameraViewMatrix, matrix, sizeof(float) * 16);
+    }
+
 
 private:
     CobraRender2D() : mShaderFailed(true) {}

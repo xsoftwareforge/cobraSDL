@@ -36,82 +36,120 @@
 #include "cobraBaseObject.h"
 #include "cobraTexture.h"
 #include "cobraScreen.h"
+#include "cobraRender2D.h"
 
 class cobraRenderObject : public CobraBaseObject {
 
 private:
-	F32 mX,mY,mLayer, mRotation;
-	S32 mWidth, mHeight;
-	CobraTexture* mTexture;
+	// F32 mX,mY,mLayer, mRotation;
+	// S32 mWidth, mHeight;
+	// CobraTexture* mTexture;
+	// bool mFlipX, mFlipY;
+	// S32 mFrame; //Textureframe
+	// bool mIsGuiElement;
+	DrawParams2D mDrawParams;
+
 	CobraScreen* mScreen;
 	F32 mSpeed, mDirX, mDirY;
-	bool mFlipX, mFlipY;
-	S32 mFrame; //Textureframe
 	S32 mFramesStart, mFramesEnd;
 	S32 mAnimationDelay;
 	S32 mAnimationTime;
 
 
 public:
+	// cobraRenderObject(CobraTexture* lTexture, CobraScreen* lScreen, S32 framesStart = 0, S32 framesEnd = 0)
+	// {
+	// 	CobraBaseObject();
+	// 	mDrawParams.image = lTexture; // mTexture = lTexture;
+	// 	mScreen  = lScreen;
+	// 	mDrawParams.flipX = false; // mFlipX = false;
+	// 	mDrawParams.flipY = false; // mFlipY = false;
+	// 	mDrawParams.x = 0.f; //   mX = 0.f;
+	// 	mDrawParams.y = 0.f; // mY = 0.f;
+	// 	mDrawParams.z = 0.f; //  mLayer = 0.f;
+	// 	mDrawParams.rot = 0.f; // mRotation = 0.f;
+ //
+ //
+	// 	mSpeed = 0;
+	// 	mDrawParams.w = 0; // mWidth = 0;
+	// 	mDrawParams.h = 0; // mHeight = 0;
+	// 	mDirX = 0.f;
+	// 	mDirY = 0.f;
+ //
+	// 	mDrawParams.imgId = 0; // mFrame   = 0;
+	// 	mFramesStart = framesStart;
+	// 	mFramesEnd   = framesEnd;
+	// 	mAnimationDelay = 500; //ms
+	// 	mAnimationTime = 0;
+	// 	mDrawParams.isGuiElement  = false;
+ //
+	// }
 	cobraRenderObject(CobraTexture* lTexture, CobraScreen* lScreen, S32 framesStart = 0, S32 framesEnd = 0)
+	: mScreen(lScreen)
+	, mSpeed(0.0f)
+	, mDirX(0.0f)
+	, mDirY(0.0f)
+	, mFramesStart(framesStart)
+	, mFramesEnd(framesEnd)
+	, mAnimationDelay(500)
+	, mAnimationTime(0)
 	{
-		CobraBaseObject();
-		mTexture = lTexture;
-		mScreen  = lScreen;
-		mFlipX = false;
-		mFlipY = false;
-		mX = 0.f;
-		mY = 0.f;
-		mLayer = 0.f;
-		mRotation = 0.f;
-		mSpeed = 0;
-		mWidth = 0;
-		mHeight = 0;
-		mDirX = 0.f;
-		mDirY = 0.f;
-
-		mFrame   = 0;
-		mFramesStart = framesStart;
-		mFramesEnd   = framesEnd;
-		mAnimationDelay = 500; //ms
-		mAnimationTime = 0;
-
+		// Set DrawParams defaults
+		mDrawParams.image = lTexture;
+		mDrawParams.x = 0.f;
+		mDrawParams.y = 0.f;
+		mDrawParams.z = 0.f;
+		mDrawParams.w = 0;
+		mDrawParams.h = 0;
+		mDrawParams.rot = 0.f;
+		mDrawParams.flipX = false;
+		mDrawParams.flipY = false;
+		mDrawParams.imgId = 0;
+		mDrawParams.isGuiElement = false;
 	}
+
 	virtual ~cobraRenderObject() {};
 	CobraScreen* getScreen() { return mScreen; }
-	CobraTexture* getTexture() { return mTexture; }
-	F32 getX() const {return mX; }
-	F32 getY() const {return mY; }
-	S32 getWidth() const { return mWidth; }
-	S32 getHeight() const { return mHeight; }
-	RectI getRectI() const { return RectI {(S32)mX, (S32)mY, mWidth, mHeight }; }
-	F32 getRotation() const {return mRotation; }
-	F32 getLayer() const {return mLayer; }
+	CobraTexture* getTexture() { return mDrawParams.image; }
+
+	DrawParams2D& getDrawParams() { return mDrawParams; }
+	const DrawParams2D& getDrawParams() const { return mDrawParams; }
+
+	F32 getX() const {return mDrawParams.x; }
+	F32 getY() const {return mDrawParams.y; }
+	S32 getWidth() const { return mDrawParams.w; }
+	S32 getHeight() const { return mDrawParams.h; }
+	RectI getRectI() const { return mDrawParams.getRectI(); }
+	F32 getRotation() const {return mDrawParams.rot; }
+	F32 getLayer() const {return mDrawParams.getLayer(); }
 	F32 getSpeed() const { return mSpeed; }
 	F32 getDirX() const {return mDirX; }
 	F32 getDirY() const {return mDirY; }
-	bool  getFlipX() const { return mFlipX; }
-	bool  getFlipY() const { return mFlipY; }
+	bool  getFlipX() const { return mDrawParams.flipX; }
+	bool  getFlipY() const { return mDrawParams.flipY; }
 	S32   getFramesStart() const { return mFramesStart; }
 	S32   getFramesEnd() const { return mFramesEnd; }
 	S32   getAnimationDelay() const { return mAnimationDelay; }
  
-	void setX(const F32& x) { this->mX = x; }
-	void setY(const F32& y) { this->mY = y; }
-	void setWidth(const S32& w) { mWidth = w; }
-	void setHeight(const S32& h) { mHeight = h; }
-	void setPos(const F32& x, const F32& y) { mX = x; mY = y; }
-	void setRotation(const F32& rotation) { this->mRotation = rotation; }
-	void setLayer(const F32& layer) { this->mLayer = layer; }
+	void setX(const F32& x) { mDrawParams.x = x; }
+	void setY(const F32& y) { mDrawParams.y = y; }
+	void setWidth(const S32& w) { mDrawParams.w = w; }
+	void setHeight(const S32& h) { mDrawParams.h = h; }
+	void setPos(const F32& x, const F32& y) { mDrawParams.x = x; mDrawParams.y = y; }
+	void setRotation(const F32& rotation) { mDrawParams.rot = rotation; }
+	void setLayer(const F32& layer) { mDrawParams.z = layer; }
 	void setSpeed(const F32& speed) { this->mSpeed = speed; }
 	void setDirX(const F32& dirX) { this->mDirX = dirX; }
 	void setDirY(const F32& dirY) { this->mDirY = dirY; }
-	void setFlipX(const bool& flipX) { this->mFlipX = flipX; }
-	void setFlipY(const bool& flipY) { this->mFlipY = flipY; }
+	void setFlipX(const bool& flipX) { mDrawParams.flipX = flipX; }
+	void setFlipY(const bool& flipY) { mDrawParams.flipY = flipY; }
 	void setFramesStart(const S32& framesStart)  { mFramesStart = framesStart; }
 	void setFramesEnd( const S32& framesEnd)  { mFramesEnd = framesEnd; }
 	void setAnimationDelay(const S32& animationDelay)  { mAnimationDelay = animationDelay; }
-	void setTexture( CobraTexture* texture)  { mTexture = texture; }
+	void setTexture( CobraTexture* texture)  { mDrawParams.image = texture; }
+
+	void setIsGuiElement( bool value ) { mDrawParams.isGuiElement = value; }
+	bool getIsGuiElement() { return mDrawParams.isGuiElement; }
 
 	bool pointCollide(const F32& lX, const F32& lY);
 

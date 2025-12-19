@@ -356,15 +356,15 @@ cobraRenderObject* CobraMain::rayCast( const Point2I& lPos )
 //--------------------------------------------------------------------------------------
 void CobraMain::Draw() {
 	assert(mScreen);
-    /* layers ... init */ 
-	glEnable(GL_DEPTH_TEST);   
-	glDepthFunc(GL_LEQUAL);
+    /* layers ... init */
+	// disabled for batch rendering
+	// glEnable(GL_DEPTH_TEST);
+	// glDepthFunc(GL_LEQUAL);
 
 	// Inside your main render loop, before drawing anything:
 	glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
 	// ADD GL_DEPTH_BUFFER_BIT TO THE CLEAR COMMAND:
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
 
 	//Camera
 	Render2D.beginFrame();
@@ -376,17 +376,14 @@ void CobraMain::Draw() {
 			obj->Draw();
 		}
 	}
-	// std::vector<CobraBaseObject *>::iterator curObj;
-	// for ( curObj = mQueueObjects.begin(); curObj != mQueueObjects.end(); ++curObj)
-	// {
-	// 	if ((*curObj) && (*curObj)->getVisible())
-	// 		(*curObj)->Draw();
-	// }
 
 	onDraw();
 	/* layers ... end */ 
-    glClear(GL_DEPTH_BUFFER_BIT);
-    glDisable(GL_DEPTH_TEST);
+	Render2D.renderBatch();
+
+	// disabled for batch rendering
+    // glClear(GL_DEPTH_BUFFER_BIT);
+    // glDisable(GL_DEPTH_TEST);
 }
 //--------------------------------------------------------------------------------------
 #ifdef __EMSCRIPTEN__
@@ -481,6 +478,10 @@ void CobraMain::IterateFrame() {
 				getScreen()->updateWindowSize((int)E.window.data1, (int)E.window.data2);
 				onWindowSizeChanged();
 				break;
+
+			// case SDL_EVENT_MOUSE_WHEEL:  ==> overwrite  onEvent in you game
+			// 	onMouseWheelEvent(E);
+			// 	break;
 			case SDL_EVENT_MOUSE_MOTION:
 				float lX, lY;
 				lX = E.motion.x;

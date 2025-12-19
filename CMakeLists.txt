@@ -48,6 +48,7 @@ endif()
 set(ENGINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/engine/cobraSDL")
 set(DEMO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/FishTankDemo")
 set(TTT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/TickTacToe")
+set(TESTBED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/TestBed")
 
 set(ENGINE_SOURCES
     ${ENGINE_DIR}/cobraMain.cpp
@@ -189,6 +190,44 @@ if (BUILD_TICTACTOE_DEMO)
         set_target_properties(TicTacToeDemo PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${TTT_DIR}"
             OUTPUT_NAME "TicTacToeDemo_$<CONFIG>_SDL${COBRA_SDL_VERSION}.x86_64"
+        )
+    endif()
+endif()
+
+# --- TestBed ---
+option(BUILD_TESTBED "Build the TestBed application" ON)
+
+if (BUILD_TESTBED)
+    # TTT_DIR renamed to TESTBED_DIR (assumes you updated this variable above in your CMakeLists)
+    set(TESTBED_SOURCES ${TESTBED_DIR}/src/main.cpp)
+    add_executable(TestBed ${TESTBED_SOURCES})
+
+    target_include_directories(TestBed PRIVATE ${TESTBED_DIR})
+    target_link_libraries(TestBed PRIVATE cobraSDL_engine)
+
+    if(EMSCRIPTEN)
+        set_target_properties(TestBed PROPERTIES
+            SUFFIX ".html"
+            OUTPUT_NAME "index"
+            RUNTIME_OUTPUT_DIRECTORY "${TESTBED_DIR}"
+        )
+
+        target_link_options(TestBed PRIVATE
+            "-sUSE_SDL=${COBRA_SDL_VERSION}"
+            "-sMAX_WEBGL_VERSION=2"
+            "-sMIN_WEBGL_VERSION=2"
+            # Preload path updated to TestBed directory
+            "--preload-file=${TESTBED_DIR}/art@art"
+            "-sALLOW_MEMORY_GROWTH=1"
+            "-sNO_EXIT_RUNTIME=1"
+            "-sMINIFY_HTML=1"
+        )
+    else()
+        # Standard Native Desktop Properties
+        set_target_properties(TestBed PROPERTIES
+            RUNTIME_OUTPUT_DIRECTORY "${TESTBED_DIR}"
+            # Binary name updated to TestBed
+            OUTPUT_NAME "TestBed_$<CONFIG>_SDL${COBRA_SDL_VERSION}.x86_64"
         )
     endif()
 endif()

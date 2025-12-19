@@ -90,6 +90,7 @@ public:
         setPos(x,y);
         setCharSize(charW, charH);
         setColor(lColor);
+        setIsGuiElement(getIsGuiElement());
     }
 
 
@@ -100,5 +101,3 @@ public:
 
 
 #endif //_COBRABITMAPFONT_H_
-
-
