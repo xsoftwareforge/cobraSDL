@@ -31,6 +31,7 @@
 #include "cobraTexture.h"
 #include "cobraShader.h"
 #include "cobraMesh.h"
+#include "cobraCamera.h"
 
 struct DrawParams2D {
     CobraTexture* image = nullptr;
@@ -61,8 +62,13 @@ private:
     CobraMesh   mLineMesh;
 
 
+    CobraCamera* mActiveCamera = nullptr;
+    CobraCamera* mDefaultCamera =  nullptr;;
+
     // orto setup for screen
-    float mOrtho[16] = {0.0f}; // C++11 and later
+    float mOrtho[16] = {0.0f};
+
+
 
 public:
     static CobraRender2D& getInstance() {
@@ -85,6 +91,7 @@ public:
     //quad render
     // bool loadDefaultShader();
     void updateOrto(S32 width, S32 height);
+    void beginFrame(); //CobraCamera* cam); //Camera
     bool draw2D(const DrawParams2D& dp);
 
     //wrapper for draw2D with ugly call ... parameters got added and added over time
@@ -104,6 +111,9 @@ public:
         const Color4F& lColor = { 1.0f, 1.0f, 1.0f, 1.0f }
     ) ;
 
+    // CobraCamera
+
+    void setCamera(CobraCamera* cam) { mActiveCamera = cam; }
 
 private:
     CobraRender2D() : mShaderFailed(true) {}

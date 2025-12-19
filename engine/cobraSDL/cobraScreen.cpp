@@ -103,6 +103,8 @@ CobraScreen::~CobraScreen()
 	// Shut down your Render2D singleton
 	Render2D.shutdown();
 
+
+
 	if (mGL_Context) {
 		#ifdef COBRA_SDL3
 		SDL_GL_DestroyContext(mGL_Context);

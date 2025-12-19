@@ -61,6 +61,7 @@ set(ENGINE_SOURCES
     ${ENGINE_DIR}/cobraRender2D.cpp
     ${ENGINE_DIR}/cobraShader.cpp
     ${ENGINE_DIR}/cobraMesh.cpp
+    ${ENGINE_DIR}/cobraCamera.cpp
     ${ENGINE_DIR}/grid/basicgrid.cpp
 )
 

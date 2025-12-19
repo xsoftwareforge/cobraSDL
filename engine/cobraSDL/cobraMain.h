@@ -43,6 +43,7 @@
 #include "cobraBitmapFont.h"
 #include "cobraAudioStream.h"
 #include "cobraQuadtree.h"
+#include "cobraCamera.h"
 
 
 

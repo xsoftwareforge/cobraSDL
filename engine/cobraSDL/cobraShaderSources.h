@@ -17,10 +17,12 @@ layout (location = 1) in vec2 aTexCoord;
 out vec2 TexCoord;
 
 uniform mat4 model;
+uniform mat4 view; //Camera
 uniform mat4 projection;
 
 void main() {
-    gl_Position = projection * model * vec4(aPos, 1.0);
+//    gl_Position = projection * model * vec4(aPos, 1.0);
+    gl_Position = projection * view * model * vec4(aPos, 1.0);
     TexCoord = aTexCoord;
 }
 )";
@@ -61,17 +63,18 @@ void main() {
 )";
 
 // --- Flat Color Shader (for Primitives) ---
-
 inline const char* flatVertexShaderSource = GLSL_VERSION R"(
 layout (location = 0) in vec3 aPos;
 
 uniform mat4 model;
+uniform mat4 view; // Added for Camera support
 uniform mat4 projection;
 
 void main() {
-    gl_Position = projection * model * vec4(aPos, 1.0);
+    gl_Position = projection * view * model * vec4(aPos, 1.0);
 }
 )";
+
 
 inline const char* flatFragmentShaderSource = GLSL_VERSION R"(
 out vec4 FragColor;

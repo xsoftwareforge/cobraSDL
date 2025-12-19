@@ -84,7 +84,7 @@ void CobraRender2D::shutdown()
     // Only clean up if we aren't already shut down
     if (!mShaderFailed)
     {
-        Log("CobraRender2D: Cleaning up GPU resources...");
+        dLog("CobraRender2D: Cleaning up GPU resources...");
 
         // 1. Unload Shaders (calls glDeleteProgram internally)
         mDefaultShader.unload();
@@ -96,10 +96,13 @@ void CobraRender2D::shutdown()
         // If you added a line mesh later:
         // mLineMesh.unload();
 
+        SAFE_DELETE(mDefaultCamera);
+        mActiveCamera = nullptr;
+
+        dLog("CobraRender2D: Shutdown complete.");
+
         // 3. Mark as uninitialized
         mShaderFailed = true;
-
-        Log("CobraRender2D: Shutdown complete.");
     }
 }
 //-------------------------------------------------------------------------------
@@ -207,6 +210,22 @@ void CobraRender2D::drawCircle(F32 cx, F32 cy, F32 radius, const Color4F& color,
 //-------------------------------------------------------------------------------
 void CobraRender2D::updateOrto(S32 width, S32 height)
 {
+
+    if (!mActiveCamera && !mDefaultCamera)
+    {
+        mDefaultCamera = new CobraCamera(width, height);
+        mActiveCamera = mDefaultCamera;
+    } else {
+        if (mActiveCamera)
+            mActiveCamera->onResize(width, height);
+        else {
+            //mhhh bad situation where is my camera ?
+        }
+
+    }
+
+
+
     createOrthoMatrix(0.0f, width, height, 0.0f, -100.0f, 100.0f, mOrtho);
 }
 //-------------------------------------------------------------------------------
@@ -244,6 +263,30 @@ bool CobraRender2D::uglyDraw2DStretch (
     return draw2D(dp);
 }
 //-------------------------------------------------------------------------------
+void CobraRender2D::beginFrame() //CobraCamera* cam)
+{
+    if (! mActiveCamera )
+    {
+        // log is to heavy here an assert ?
+        // assert()
+        return ;
+    }
+
+
+
+    // Bind the shader once
+    mDefaultShader.use();
+    mDefaultShader.setMat4("projection", mOrtho);
+
+    if (mActiveCamera) {
+        // We only upload the View matrix ONCE here
+        mDefaultShader.setMat4("view", mActiveCamera->getViewMatrix());
+    } else {
+        float identity[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
+        mDefaultShader.setMat4("view", identity);
+    }
+}
+//-------------------------------------------------------------------------------
 bool CobraRender2D::draw2D(const DrawParams2D& dp) {
     if (!dp.image || !dp.image->getHandle() || mShaderFailed) return false;
 
@@ -268,6 +311,7 @@ bool CobraRender2D::draw2D(const DrawParams2D& dp) {
     mDefaultShader.setVec2("uTexSize", lTexSize.x, lTexSize.y);
 
     if (dp.doBlend) glEnable(GL_BLEND);
+
 
     glBindTexture(GL_TEXTURE_2D, dp.image->getHandle());
     mQuadMesh.draw();

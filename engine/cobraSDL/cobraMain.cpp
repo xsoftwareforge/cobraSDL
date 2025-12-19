@@ -39,6 +39,7 @@
 #include "cobraMain.h"
 #include "cobraMath.h"
 #include "errorlog.h"
+#include "cobraRender2D.h"
 
 float gFrameTime = 0.f; // we need that Global for timming
 float gGameTime  = 0.f;
@@ -63,6 +64,7 @@ CobraMain::CobraMain() {
 
 	mScreen = nullptr;
 	mEngineQuadtree = nullptr;
+
 }
 
 CobraMain::~CobraMain() {
@@ -170,19 +172,32 @@ bool CobraMain::Initialize()
 //--------------------------------------------------------------------------------------
 void CobraMain::Deinitialize()
 {
-	std::vector<CobraTexture *>::iterator curTex;
-	for (curTex=mTextures.begin(); curTex!=mTextures.end(); ++curTex)
-	 {
-		SAFE_DELETE((*curTex));
-	 }
+	// std::vector<CobraTexture *>::iterator curTex;
+	// for (curTex=mTextures.begin(); curTex!=mTextures.end(); ++curTex)
+	//  {
+	// 	SAFE_DELETE((*curTex));
+	//  }
+	// mTextures.clear();
+ //
+ //
+	// std::vector<CobraBaseObject *>::iterator i;
+	// for (i = mQueueObjects.begin(); i != mQueueObjects.end(); ++i)
+	//  {
+	// 	SAFE_DELETE((*i));
+	//  }
+	// mQueueObjects.clear();
+
+	// Cleanup Textures
+	for (auto* tex : mTextures) {
+		SAFE_DELETE(tex);
+	}
 	mTextures.clear();
 
-
-	std::vector<CobraBaseObject *>::iterator i;
-	for (i = mQueueObjects.begin(); i != mQueueObjects.end(); ++i)
-	 {
-		SAFE_DELETE((*i));
-	 }
+	// Cleanup Game Objects
+	for (auto* obj : mQueueObjects) {
+		auto* baseObj = static_cast<CobraBaseObject*>(obj); // Explicit cast if needed
+		SAFE_DELETE(baseObj);
+	}
 	mQueueObjects.clear();
 
 	SAFE_DELETE(mScreen);
@@ -210,14 +225,20 @@ void CobraMain::queueObject(CobraBaseObject* lObject)
  */
 bool CobraMain::unQueueObject(CobraBaseObject* lObject)
 {
-	std::vector<CobraBaseObject *>::iterator i;
-	for (i = mQueueObjects.begin(); i != mQueueObjects.end(); ++i)
-	{
-		if (lObject == (*i)) {
-			mQueueObjects.erase(i);
-			return true;
-		}
+
+	auto it = std::find(mQueueObjects.begin(), mQueueObjects.end(), lObject);
+	if (it != mQueueObjects.end()) {
+		mQueueObjects.erase(it);
+		return true;
 	}
+	// std::vector<CobraBaseObject *>::iterator i;
+	// for (i = mQueueObjects.begin(); i != mQueueObjects.end(); ++i)
+	// {
+	// 	if (lObject == (*i)) {
+	// 		mQueueObjects.erase(i);
+	// 		return true;
+	// 	}
+	// }
 	return false;
 }
 /**
@@ -225,18 +246,33 @@ bool CobraMain::unQueueObject(CobraBaseObject* lObject)
  */
 bool CobraMain::queueDelete(CobraBaseObject* lObject)
 {
-	std::vector<CobraBaseObject *>::iterator i;
-	for (i = mQueueObjects.begin(); i != mQueueObjects.end(); ++i)
+	// 1. Find the object in the vector
+	auto it = std::find(mQueueObjects.begin(), mQueueObjects.end(), lObject);
+
+	// 2. If found, move to deleted list and erase from active queue
+	if (it != mQueueObjects.end())
 	{
-		if (lObject == (*i))
-		{
-			mDeletedObjects.push_back((*i));
-			mQueueObjects.erase(i);
-			return true;
-		}
+		mDeletedObjects.push_back(*it);
+		mQueueObjects.erase(it);
+		return true;
 	}
+
 	return false;
 }
+// bool CobraMain::queueDelete(CobraBaseObject* lObject)
+// {
+// 	std::vector<CobraBaseObject *>::iterator i;
+// 	for (i = mQueueObjects.begin(); i != mQueueObjects.end(); ++i)
+// 	{
+// 		if (lObject == (*i))
+// 		{
+// 			mDeletedObjects.push_back((*i));
+// 			mQueueObjects.erase(i);
+// 			return true;
+// 		}
+// 	}
+// 	return false;
+// }
 //--------------------------------------------------------------------------------------
 CobraTexture* CobraMain::loadTransparentTexture(const char* filename, int cols, int rows)
 {
@@ -329,12 +365,23 @@ void CobraMain::Draw() {
 	// ADD GL_DEPTH_BUFFER_BIT TO THE CLEAR COMMAND:
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-	std::vector<CobraBaseObject *>::iterator curObj;
-	for ( curObj = mQueueObjects.begin(); curObj != mQueueObjects.end(); ++curObj)
+
+	//Camera
+	Render2D.beginFrame();
+
+	for (auto* obj : mQueueObjects)
 	{
-		if ((*curObj) && (*curObj)->getVisible())
-			(*curObj)->Draw();
+		if (obj && obj->getVisible())
+		{
+			obj->Draw();
+		}
 	}
+	// std::vector<CobraBaseObject *>::iterator curObj;
+	// for ( curObj = mQueueObjects.begin(); curObj != mQueueObjects.end(); ++curObj)
+	// {
+	// 	if ((*curObj) && (*curObj)->getVisible())
+	// 		(*curObj)->Draw();
+	// }
 
 	onDraw();
 	/* layers ... end */ 
