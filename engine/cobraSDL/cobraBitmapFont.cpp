@@ -63,7 +63,6 @@ void cobraBitmapFont::Draw()
     dp.z = getLayer();
     dp.w = mCharWidth;
     dp.h = mCharHeight;
-    // dp.doBlend = true;
     dp.color = mColor;
     dp.isGuiElement = getIsGuiElement();
 

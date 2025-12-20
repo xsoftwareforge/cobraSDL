@@ -35,7 +35,10 @@
 #include "errorlog.h"
 #include "misc.h"
 //-------------------------------------------------------------------------------
-bool CobraRender2D::init(U32 maxSprites) {
+bool CobraRender2D::init(U32 maxSprites)
+{
+    mMaxSprites = maxSprites;
+
     // 1. Setup GL States
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -357,7 +360,7 @@ bool CobraRender2D::uglyDraw2DStretch (
     const bool& lflipX,
     const bool& lflipY,
     const F32& lAlpha,  	// = 0.1f,
-    const bool& ldoBlend ,  //=false,
+    const bool& Obsolete_doBlend_ALLWAYS_TRUE ,  //=true,
     const Color4F& lColor   //= { 1.0f, 1.0f, 1.0f, 1.0f }
 )
 {
@@ -373,7 +376,6 @@ bool CobraRender2D::uglyDraw2DStretch (
     dp.flipX = lflipX;
     dp.flipY = lflipY;
     dp.alpha = lAlpha;
-    dp.doBlend = ldoBlend;
     dp.color = lColor;
 
     return draw2D(dp);

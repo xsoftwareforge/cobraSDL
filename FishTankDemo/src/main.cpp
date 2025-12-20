@@ -568,7 +568,6 @@ void DemoGame::onDraw()
 	dp.z = 0.f;
 	dp.w = getScreen()->getWidth();
 	dp.h = getScreen()->getHeight();
-	dp.doBlend  = true;
 
 	dp.image = mBackTex;		dp.z 	 = 0.99f; dp.alpha=0.1f;	Render2D.draw2D(dp);
 	dp.image = mRockFarTex;		dp.z 	 = 0.50f; dp.alpha=0.1f;	Render2D.draw2D(dp);
@@ -578,7 +577,6 @@ void DemoGame::onDraw()
 	dp.z = 0.06f;
 	dp.alpha 	= 0.0f;
 	dp.horizontalScrollSpeed = 0.005f;
-	// dp.doBlend  = true;
 	Render2D.draw2D(dp);
 	dp.horizontalScrollSpeed = false;
 

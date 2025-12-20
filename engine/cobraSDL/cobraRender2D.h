@@ -47,7 +47,6 @@ struct DrawParams2D {
     bool flipX = false;
     bool flipY = false;
     float alpha = 0.1f;
-    bool doBlend = false;
     Color4F color = {1.0f, 1.0f, 1.0f, 1.0f};
     float horizontalScrollSpeed = 0.f;
     bool  isGuiElement = false; //not effected by camera
@@ -176,8 +175,8 @@ public:
         const bool& lflipX,
         const bool& lflipY,
         const F32& lAlpha = 0.1f,
-        const bool& ldoBlend=false,
-        const Color4F& lColor = { 1.0f, 1.0f, 1.0f, 1.0f }
+        const bool& Obsolete_doBlend_ALLWAYS_TRUE=false,
+        const Color4F& lColor = cl_White
     ) ;
 
     // CobraCamera
