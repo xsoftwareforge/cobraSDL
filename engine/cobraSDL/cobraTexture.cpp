@@ -78,87 +78,187 @@ void CobraTexture::setSize( const int& lW, const int& lH )
 //------------------------------------------------------------------------------
 #ifdef COBRA_SDL3
 bool CobraTexture::loadTexture(const char* filename, bool setColorKeyAtZeroPixel) {
+  #ifdef SDL_IMAGE
+  SDL_Surface* lSurface = IMG_Load(filename);
+  #else
+  SDL_Surface* lSurface = SDL_LoadBMP(filename);
+  #endif
 
-#ifdef SDL_IMAGE
-	SDL_Surface* lSurface = IMG_Load(filename);
-#else
-    SDL_Surface* lSurface = SDL_LoadBMP(filename);
-#endif
-	if (!lSurface) {
-		return false;
-	}
+  if (!lSurface) {
+    return false;
+  }
 
-	mFileName=filename;
-    mW = lSurface->w;
-    mH = lSurface->h;
+  mFileName = filename;
+  mW = lSurface->w;
+  mH = lSurface->h;
 
-	if (setColorKeyAtZeroPixel)
-    {
-      // make sure it's RGBA!
-      // so i create a dummySurface with SDL_PIXELFORMAT_RGBA32
-      SDL_Surface * dummySurface = SDL_CreateSurface(mW,mH, SDL_PIXELFORMAT_RGBA32);
-      SDL_Rect dummyRect;  dummyRect.x = 0; dummyRect.y=0; dummyRect.w = mW; dummyRect.h = mH;
-      SDL_BlitSurface(lSurface, &dummyRect, dummySurface, &dummyRect);
+  SDL_Surface* finalSurface = nullptr;
 
-      //set color key for pixel at 0,0
-      Uint8 red,green,blue,alpha;
-      Uint8 r,g,b,a;
+  if (setColorKeyAtZeroPixel) {
+    // 1. Get the color components of the pixel at (0,0)
+    Uint8 r, g, b, a;
+    if (SDL_ReadSurfacePixel(lSurface, 0, 0, &r, &g, &b, &a)) {
+      // 2. Map those components to a key compatible with the surface's format
+      Uint32 key = SDL_MapSurfaceRGB(lSurface, r, g, b);
 
-      //SDL_SetSurfaceColorKey does not work like i want, so make it the hardcore way
-      if (SDL_ReadSurfacePixel(dummySurface, 0, 0, &red, &green, &blue, &alpha))
-      {
-        dLog("setColorKeyAtZeroPixel - file:%s, pixel 0,0 is: %d, %d, %d, %d", filename, red, green, blue, alpha);
-        for (int x = 0; x < mW; x++)
-          for (int y = 0; y < mH; y++)
-          {
-            if (SDL_ReadSurfacePixel(dummySurface, x, y, &r, &g, &b, &a))
-            {
-              if (r==red &&  g==green && b==blue) {
-                SDL_WriteSurfacePixel(dummySurface, x, y, 255, 255, 255, 0);
-              }
-            }
-          }
-      }
-      bindOpenGL(dummySurface);
-      SDL_DestroySurface(dummySurface);
-    } else {
-      bindOpenGL(lSurface);
+      // 3. Set the color key. This defines which color should be transparent.
+      SDL_SetSurfaceColorKey(lSurface, true, key);
     }
 
-    SDL_DestroySurface(lSurface);
+    // 4. Convert to RGBA32.
+    // SDL_ConvertSurface handles the transparency logic for you:
+    // Any pixel matching the color key is automatically assigned Alpha 0.
+    finalSurface = SDL_ConvertSurface(lSurface, SDL_PIXELFORMAT_RGBA32);
+  } else {
+    // Just convert to a standard format for OpenGL even without a color key
+    finalSurface = SDL_ConvertSurface(lSurface, SDL_PIXELFORMAT_RGBA32);
+  }
 
-	mLoaded = true;
-	return true;
+  if (finalSurface) {
+    bindOpenGL(finalSurface);
+    SDL_DestroySurface(finalSurface);
+  }
+
+  SDL_DestroySurface(lSurface);
+  mLoaded = true;
+  return true;
 }
+
+// bool CobraTexture::loadTexture(const char* filename, bool setColorKeyAtZeroPixel) {
+//
+// #ifdef SDL_IMAGE
+// 	SDL_Surface* lSurface = IMG_Load(filename);
+// #else
+//     SDL_Surface* lSurface = SDL_LoadBMP(filename);
+// #endif
+// 	if (!lSurface) {
+// 		return false;
+// 	}
+//
+// 	mFileName=filename;
+//     mW = lSurface->w;
+//     mH = lSurface->h;
+//
+// 	if (setColorKeyAtZeroPixel)
+//     {
+//       // make sure it's RGBA!
+//       // so i create a dummySurface with SDL_PIXELFORMAT_RGBA32
+//       SDL_Surface * dummySurface = SDL_CreateSurface(mW,mH, SDL_PIXELFORMAT_RGBA32);
+//       SDL_Rect dummyRect;  dummyRect.x = 0; dummyRect.y=0; dummyRect.w = mW; dummyRect.h = mH;
+//       SDL_BlitSurface(lSurface, &dummyRect, dummySurface, &dummyRect);
+//
+//       //set color key for pixel at 0,0
+//       Uint8 red,green,blue,alpha;
+//       Uint8 r,g,b,a;
+//
+//       //SDL_SetSurfaceColorKey does not work like i want, so make it the hardcore way
+//       if (SDL_ReadSurfacePixel(dummySurface, 0, 0, &red, &green, &blue, &alpha))
+//       {
+//         dLog("setColorKeyAtZeroPixel - file:%s, pixel 0,0 is: %d, %d, %d, %d", filename, red, green, blue, alpha);
+//         for (int x = 0; x < mW; x++)
+//           for (int y = 0; y < mH; y++)
+//           {
+//             if (SDL_ReadSurfacePixel(dummySurface, x, y, &r, &g, &b, &a))
+//             {
+//               if (r==red &&  g==green && b==blue) {
+//                 SDL_WriteSurfacePixel(dummySurface, x, y, 255, 255, 255, 0);
+//               }
+//             }
+//           }
+//       }
+//       bindOpenGL(dummySurface);
+//       SDL_DestroySurface(dummySurface);
+//     } else {
+//       bindOpenGL(lSurface);
+//     }
+//
+//     SDL_DestroySurface(lSurface);
+//
+// 	mLoaded = true;
+// 	return true;
+// }
 #else //SDL2 ---------------------------------------------
 bool CobraTexture::loadTexture(const char* filename, bool setColorKeyAtZeroPixel) {
+  #ifdef SDL_IMAGE
+  SDL_Surface* lSurface = IMG_Load(filename);
+  #else
+  SDL_Surface* lSurface = SDL_LoadBMP(filename);
+  #endif
 
-#ifdef SDL_IMAGE
-	SDL_Surface* lSurface = IMG_Load(filename);
-#else
-    SDL_Surface* lSurface = SDL_LoadBMP(filename);
-#endif
-	if (!lSurface) {
-		return false;
-	}
+  if (!lSurface) return false;
 
-	mFileName=filename;
-    mW = lSurface->w;
-    mH = lSurface->h;
+  mFileName = filename;
+  mW = lSurface->w;
+  mH = lSurface->h;
 
-	if (setColorKeyAtZeroPixel)
-    {
-      dLog("setColorKeyAtZeroPixel not implemented in SDL2 !!!!!");
-      bindOpenGL(lSurface);
-    } else {
-      bindOpenGL(lSurface);
+  SDL_Surface* finalSurface = nullptr;
+
+  if (setColorKeyAtZeroPixel) {
+    // 1. Get the raw pixel value at (0,0) based on surface bit-depth
+    Uint32 key = 0;
+    int bpp = lSurface->format->BytesPerPixel;
+    Uint8 *p = (Uint8 *)lSurface->pixels;
+
+    switch(bpp) {
+      case 1: key = *p; break;
+      case 2: key = *(Uint16 *)p; break;
+      case 3:
+        if (SDL_BYTEORDER == SDL_BIG_ENDIAN)
+          key = p[0] << 16 | p[1] << 8 | p[2];
+      else
+        key = p[0] | p[1] << 8 | p[2] << 16;
+      break;
+      case 4: key = *(Uint32 *)p; break;
     }
 
-    SDL_FreeSurface(lSurface);
+    // 2. Set the color key on the source surface
+    SDL_SetColorKey(lSurface, SDL_TRUE, key);
 
-	mLoaded = true;
-	return true;
+    // 3. Convert to RGBA32. SDL will automatically turn the color 'key'
+    // into Alpha 0 (transparent) during this conversion.
+    finalSurface = SDL_ConvertSurfaceFormat(lSurface, SDL_PIXELFORMAT_RGBA32, 0);
+  } else {
+    finalSurface = SDL_ConvertSurfaceFormat(lSurface, SDL_PIXELFORMAT_RGBA32, 0);
+  }
+
+  if (finalSurface) {
+    bindOpenGL(finalSurface);
+    SDL_FreeSurface(finalSurface); // SDL2 uses SDL_FreeSurface instead of Destroy
+  }
+
+  SDL_FreeSurface(lSurface);
+  mLoaded = true;
+  return true;
 }
+
+// bool CobraTexture::loadTexture(const char* filename, bool setColorKeyAtZeroPixel) {
+//
+// #ifdef SDL_IMAGE
+// 	SDL_Surface* lSurface = IMG_Load(filename);
+// #else
+//     SDL_Surface* lSurface = SDL_LoadBMP(filename);
+// #endif
+// 	if (!lSurface) {
+// 		return false;
+// 	}
+//
+// 	mFileName=filename;
+//     mW = lSurface->w;
+//     mH = lSurface->h;
+//
+// 	if (setColorKeyAtZeroPixel)
+//     {
+//       dLog("setColorKeyAtZeroPixel not implemented in SDL2 !!!!!");
+//       bindOpenGL(lSurface);
+//     } else {
+//       bindOpenGL(lSurface);
+//     }
+//
+//     SDL_FreeSurface(lSurface);
+//
+// 	mLoaded = true;
+// 	return true;
+// }
 
 #endif
 //------------------------------------------------------------------------------
