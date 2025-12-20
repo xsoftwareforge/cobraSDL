@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
 project(cobraSDL LANGUAGES CXX)
 
+include(CMakeDependentOption)
+
 # set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -195,10 +197,18 @@ if (BUILD_TICTACTOE_DEMO)
 endif()
 
 # --- TestBed ---
-option(BUILD_TESTBED "Build the TestBed application" ON)
+# This will ONLY show the BUILD_TESTBED option in the GUI if SDL version is 3.
+# If version is 2, it defaults to OFF and remains hidden.
+cmake_dependent_option(BUILD_TESTBED
+    "Build the TestBed application (Requires SDL3)" ON
+    "COBRA_SDL_VERSION STREQUAL 3" OFF)
+if (COBRA_SDL_VERSION STREQUAL "3")
+    set(TESTBED_DEFAULT ON)
+else()
+    set(TESTBED_DEFAULT OFF)
+endif()
 
 if (BUILD_TESTBED)
-    # TTT_DIR renamed to TESTBED_DIR (assumes you updated this variable above in your CMakeLists)
     set(TESTBED_SOURCES ${TESTBED_DIR}/src/main.cpp)
     add_executable(TestBed ${TESTBED_SOURCES})
 
